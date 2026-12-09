@@ -25,14 +25,9 @@ jwtSettings.Validate();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
+// No fixed server URL: Swagger UI sends requests to whichever host and port the API is running on.
 builder.Services.AddSwaggerGen(options =>
-{
-    // Define the Swagger document
-    options.SwaggerDoc("v1", new OpenApiInfo { Title = "BCS Study Hub API", Version = "v1" });
-    // Explicitly set the server base URL so Swagger UI knows where to send requests.
-    // Adjust the URL if the app runs behind a reverse proxy or on a different host/port.
-    options.AddServer(new OpenApiServer { Url = "https://localhost:44360" });
-});
+    options.SwaggerDoc("v1", new OpenApiInfo { Title = "BCS Study Hub API", Version = "v1" }));
 
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

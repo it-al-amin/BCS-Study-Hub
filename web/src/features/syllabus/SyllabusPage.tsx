@@ -60,7 +60,7 @@ function SyllabusTreeItem({
   selected: string | null
 }) {
   const hasChildren = item.children.length > 0
-  const isExpanded = expanded[item.id] ?? item.kind === 'Topic'
+  const isExpanded = expanded[item.id] ?? item.kind !== 'Subtopic'
   return (
     <div>
       <div className={`group flex items-center gap-2 rounded-lg py-2 pl-2 pr-3 ${selected === item.id ? 'bg-emerald-50 dark:bg-emerald-500/10' : 'hover:bg-slate-50 dark:hover:bg-slate-800/70'}`}>
@@ -75,9 +75,9 @@ function SyllabusTreeItem({
         </button>
         <button type="button" onClick={() => onSelect(item)} className="min-w-0 flex-1 text-left">
           <span className="block truncate text-sm font-medium text-slate-800 dark:text-slate-200">{item.title}</span>
-          <span className="text-[11px] text-slate-500">{item.kind === 'Topic' ? 'Topic' : 'Subtopic'}{item.verificationStatus !== 'Verified' ? ' · Not verified' : ' · Source verified'}</span>
+          <span className="text-[11px] text-slate-500">{item.kind}{item.verificationStatus !== 'Verified' ? ' · Not verified' : ' · Source verified'}</span>
         </button>
-        <CompletionIndicator item={item} token={token} pending={pending.has(item.id)} onChange={onProgress} />
+        {item.kind !== 'Chapter' && <CompletionIndicator item={item} token={token} pending={pending.has(item.id)} onChange={onProgress} />}
       </div>
       {hasChildren && isExpanded && (
         <div className="ml-5 border-l border-slate-200 py-1 pl-2 dark:border-slate-700">

@@ -7,7 +7,7 @@ using MySql.EntityFrameworkCore.Metadata;
 namespace BCSStudyHub.Infrastructure.Migrations
 {
     /// <inheritdoc />
-    public partial class AddMigrations : Migration
+    public partial class AddSourceVerificationAndDailyScheduler : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -80,6 +80,52 @@ namespace BCSStudyHub.Infrastructure.Migrations
                 .Annotation("MySQL:Charset", "utf8mb4");
 
             migrationBuilder.CreateTable(
+                name: "ContentSources",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "char(36)", nullable: false),
+                    Name = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: false),
+                    LocalizedName = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: true),
+                    SourceType = table.Column<string>(type: "varchar(24)", maxLength: 24, nullable: false),
+                    ExtractionMethod = table.Column<string>(type: "varchar(24)", maxLength: 24, nullable: false),
+                    BaseUrl = table.Column<string>(type: "varchar(512)", maxLength: 512, nullable: false),
+                    FeedUrl = table.Column<string>(type: "varchar(512)", maxLength: 512, nullable: true),
+                    SitemapUrl = table.Column<string>(type: "varchar(512)", maxLength: 512, nullable: true),
+                    Category = table.Column<string>(type: "varchar(60)", maxLength: 60, nullable: false),
+                    Language = table.Column<string>(type: "varchar(8)", maxLength: 8, nullable: false),
+                    Priority = table.Column<int>(type: "int", nullable: false),
+                    Reliability = table.Column<int>(type: "int", nullable: false),
+                    ScanIntervalMinutes = table.Column<int>(type: "int", nullable: false),
+                    RetentionPolicy = table.Column<string>(type: "varchar(24)", maxLength: 24, nullable: false),
+                    IncludePatterns = table.Column<string>(type: "longtext", maxLength: 2000, nullable: true),
+                    ExcludePatterns = table.Column<string>(type: "longtext", maxLength: 2000, nullable: true),
+                    RequiresVerification = table.Column<bool>(type: "tinyint(1)", nullable: false),
+                    RightsNote = table.Column<string>(type: "varchar(1000)", maxLength: 1000, nullable: true),
+                    Notes = table.Column<string>(type: "longtext", maxLength: 2000, nullable: true),
+                    AllowedContentTypes = table.Column<string>(type: "varchar(300)", maxLength: 300, nullable: true),
+                    RobotsPolicy = table.Column<string>(type: "varchar(16)", maxLength: 16, nullable: false, defaultValue: "Unchecked"),
+                    RobotsCheckedAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: true),
+                    VerificationStatus = table.Column<string>(type: "varchar(16)", maxLength: 16, nullable: false, defaultValue: "Unverified"),
+                    LastVerifiedAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: true),
+                    VerifiedById = table.Column<Guid>(type: "char(36)", nullable: true),
+                    IsEnabled = table.Column<bool>(type: "tinyint(1)", nullable: false),
+                    Status = table.Column<string>(type: "varchar(16)", maxLength: 16, nullable: false),
+                    Health = table.Column<string>(type: "varchar(16)", maxLength: 16, nullable: false),
+                    LastScanAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: true),
+                    LastSuccessAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: true),
+                    LastError = table.Column<string>(type: "varchar(1000)", maxLength: 1000, nullable: true),
+                    ConsecutiveFailures = table.Column<int>(type: "int", nullable: false),
+                    CreatedById = table.Column<Guid>(type: "char(36)", nullable: false),
+                    CreatedAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: false),
+                    UpdatedAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ContentSources", x => x.Id);
+                })
+                .Annotation("MySQL:Charset", "utf8mb4");
+
+            migrationBuilder.CreateTable(
                 name: "ExamStages",
                 columns: table => new
                 {
@@ -107,6 +153,33 @@ namespace BCSStudyHub.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Permissions", x => x.Id);
+                })
+                .Annotation("MySQL:Charset", "utf8mb4");
+
+            migrationBuilder.CreateTable(
+                name: "ScheduledJobRuns",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "char(36)", nullable: false),
+                    JobName = table.Column<string>(type: "varchar(64)", maxLength: 64, nullable: false),
+                    SlotDate = table.Column<DateTime>(type: "date", nullable: false),
+                    Status = table.Column<string>(type: "varchar(16)", maxLength: 16, nullable: false),
+                    Attempt = table.Column<int>(type: "int", nullable: false),
+                    IsCatchUp = table.Column<bool>(type: "tinyint(1)", nullable: false),
+                    LeaseOwner = table.Column<string>(type: "varchar(120)", maxLength: 120, nullable: false),
+                    LeaseExpiresAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: true),
+                    StartedAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: false),
+                    CompletedAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: true),
+                    NextAttemptAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: true),
+                    ProcessedCount = table.Column<int>(type: "int", nullable: false),
+                    SkippedCount = table.Column<int>(type: "int", nullable: false),
+                    Summary = table.Column<string>(type: "varchar(500)", maxLength: 500, nullable: true),
+                    Error = table.Column<string>(type: "varchar(1000)", maxLength: 1000, nullable: true),
+                    Version = table.Column<Guid>(type: "char(36)", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ScheduledJobRuns", x => x.Id);
                 })
                 .Annotation("MySQL:Charset", "utf8mb4");
 
@@ -159,8 +232,8 @@ namespace BCSStudyHub.Infrastructure.Migrations
                     Publisher = table.Column<string>(type: "varchar(180)", maxLength: 180, nullable: false),
                     Url = table.Column<string>(type: "varchar(512)", maxLength: 512, nullable: false),
                     SourceType = table.Column<string>(type: "varchar(40)", maxLength: 40, nullable: false),
-                    PublishedOn = table.Column<DateOnly>(type: "date", nullable: true),
-                    LastVerifiedOn = table.Column<DateOnly>(type: "date", nullable: true),
+                    PublishedOn = table.Column<DateTime>(type: "date", nullable: true),
+                    LastVerifiedOn = table.Column<DateTime>(type: "date", nullable: true),
                     VerificationStatus = table.Column<string>(type: "varchar(20)", maxLength: 20, nullable: false),
                     Notes = table.Column<string>(type: "longtext", maxLength: 2000, nullable: true)
                 },
@@ -341,7 +414,7 @@ namespace BCSStudyHub.Infrastructure.Migrations
                     SourceType = table.Column<string>(type: "varchar(32)", maxLength: 32, nullable: false),
                     Website = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: true),
                     Url = table.Column<string>(type: "varchar(1024)", maxLength: 1024, nullable: true),
-                    PublicationDate = table.Column<DateOnly>(type: "date", nullable: true),
+                    PublicationDate = table.Column<DateTime>(type: "date", nullable: true),
                     RightsBasis = table.Column<string>(type: "varchar(32)", maxLength: 32, nullable: false),
                     RightsNote = table.Column<string>(type: "varchar(1000)", maxLength: 1000, nullable: true),
                     NoteContent = table.Column<string>(type: "longtext", nullable: true),
@@ -375,7 +448,7 @@ namespace BCSStudyHub.Infrastructure.Migrations
                     IsInternational = table.Column<bool>(type: "tinyint(1)", nullable: false),
                     UsageNotes = table.Column<string>(type: "longtext", maxLength: 2000, nullable: true),
                     VerificationStatus = table.Column<string>(type: "varchar(16)", maxLength: 16, nullable: false),
-                    LastVerifiedOn = table.Column<DateOnly>(type: "date", nullable: true),
+                    LastVerifiedOn = table.Column<DateTime>(type: "date", nullable: true),
                     VerifiedById = table.Column<Guid>(type: "char(36)", nullable: true),
                     VerificationNote = table.Column<string>(type: "varchar(1000)", maxLength: 1000, nullable: true),
                     Status = table.Column<string>(type: "varchar(16)", maxLength: 16, nullable: false),
@@ -487,8 +560,8 @@ namespace BCSStudyHub.Infrastructure.Migrations
                 {
                     Id = table.Column<Guid>(type: "char(36)", nullable: false),
                     UserId = table.Column<Guid>(type: "char(36)", nullable: false),
-                    StartDate = table.Column<DateOnly>(type: "date", nullable: false),
-                    EndDate = table.Column<DateOnly>(type: "date", nullable: false),
+                    StartDate = table.Column<DateTime>(type: "date", nullable: false),
+                    EndDate = table.Column<DateTime>(type: "date", nullable: false),
                     TargetSubmissions = table.Column<int>(type: "int", nullable: false),
                     TargetWords = table.Column<int>(type: "int", nullable: false),
                     CreatedAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: false),
@@ -507,6 +580,73 @@ namespace BCSStudyHub.Infrastructure.Migrations
                 .Annotation("MySQL:Charset", "utf8mb4");
 
             migrationBuilder.CreateTable(
+                name: "ContentSourceScans",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "char(36)", nullable: false),
+                    SourceId = table.Column<Guid>(type: "char(36)", nullable: false),
+                    Trigger = table.Column<string>(type: "varchar(16)", maxLength: 16, nullable: false),
+                    Status = table.Column<string>(type: "varchar(24)", maxLength: 24, nullable: false),
+                    RequestedAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: false),
+                    RequestedById = table.Column<Guid>(type: "char(36)", nullable: true),
+                    StartedAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: true),
+                    CompletedAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: true),
+                    DiscoveredCount = table.Column<int>(type: "int", nullable: false),
+                    UpdatedCount = table.Column<int>(type: "int", nullable: false),
+                    UnchangedCount = table.Column<int>(type: "int", nullable: false),
+                    FailedCount = table.Column<int>(type: "int", nullable: false),
+                    ErrorMessage = table.Column<string>(type: "varchar(1000)", maxLength: 1000, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ContentSourceScans", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_ContentSourceScans_ContentSources_SourceId",
+                        column: x => x.SourceId,
+                        principalTable: "ContentSources",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                })
+                .Annotation("MySQL:Charset", "utf8mb4");
+
+            migrationBuilder.CreateTable(
+                name: "DiscoveredContents",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "char(36)", nullable: false),
+                    SourceId = table.Column<Guid>(type: "char(36)", nullable: false),
+                    CanonicalUrl = table.Column<string>(type: "varchar(1000)", maxLength: 1000, nullable: false),
+                    UrlHash = table.Column<string>(type: "varchar(64)", maxLength: 64, nullable: false),
+                    Title = table.Column<string>(type: "varchar(500)", maxLength: 500, nullable: false),
+                    Language = table.Column<string>(type: "varchar(16)", maxLength: 16, nullable: true),
+                    Kind = table.Column<string>(type: "varchar(16)", maxLength: 16, nullable: false),
+                    PublishedAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: true),
+                    Excerpt = table.Column<string>(type: "varchar(600)", maxLength: 600, nullable: true),
+                    TextContent = table.Column<string>(type: "longtext", nullable: true),
+                    ContentHash = table.Column<string>(type: "varchar(64)", maxLength: 64, nullable: false),
+                    ETag = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: true),
+                    LastModifiedHeader = table.Column<string>(type: "varchar(100)", maxLength: 100, nullable: true),
+                    Version = table.Column<int>(type: "int", nullable: false),
+                    Status = table.Column<string>(type: "varchar(24)", maxLength: 24, nullable: false),
+                    Visibility = table.Column<string>(type: "varchar(16)", maxLength: 16, nullable: false),
+                    DuplicateOfId = table.Column<Guid>(type: "char(36)", nullable: true),
+                    DiscoveredAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: false),
+                    LastSeenAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: false),
+                    UpdatedAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_DiscoveredContents", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_DiscoveredContents_ContentSources_SourceId",
+                        column: x => x.SourceId,
+                        principalTable: "ContentSources",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                })
+                .Annotation("MySQL:Charset", "utf8mb4");
+
+            migrationBuilder.CreateTable(
                 name: "SyllabusVersions",
                 columns: table => new
                 {
@@ -517,8 +657,8 @@ namespace BCSStudyHub.Infrastructure.Migrations
                     Summary = table.Column<string>(type: "longtext", maxLength: 2000, nullable: false),
                     Coverage = table.Column<string>(type: "varchar(20)", maxLength: 20, nullable: false),
                     Status = table.Column<string>(type: "varchar(20)", maxLength: 20, nullable: false),
-                    EffectiveFrom = table.Column<DateOnly>(type: "date", nullable: true),
-                    EffectiveTo = table.Column<DateOnly>(type: "date", nullable: true),
+                    EffectiveFrom = table.Column<DateTime>(type: "date", nullable: true),
+                    EffectiveTo = table.Column<DateTime>(type: "date", nullable: true),
                     PublishedAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: true),
                     CreatedAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: false),
                     UpdatedAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: false)
@@ -567,7 +707,7 @@ namespace BCSStudyHub.Infrastructure.Migrations
                     Id = table.Column<Guid>(type: "char(36)", nullable: false),
                     UserId = table.Column<Guid>(type: "char(36)", nullable: false),
                     Period = table.Column<string>(type: "varchar(16)", maxLength: 16, nullable: false),
-                    PeriodStart = table.Column<DateOnly>(type: "date", nullable: false),
+                    PeriodStart = table.Column<DateTime>(type: "date", nullable: false),
                     Title = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: false),
                     Metric = table.Column<string>(type: "varchar(32)", maxLength: 32, nullable: false),
                     TargetValue = table.Column<int>(type: "int", nullable: false),
@@ -791,8 +931,8 @@ namespace BCSStudyHub.Infrastructure.Migrations
                     Title = table.Column<string>(type: "varchar(300)", maxLength: 300, nullable: false),
                     Summary = table.Column<string>(type: "longtext", maxLength: 2000, nullable: false),
                     Content = table.Column<string>(type: "longtext", nullable: true),
-                    EventDate = table.Column<DateOnly>(type: "date", nullable: false),
-                    SourcePublishedOn = table.Column<DateOnly>(type: "date", nullable: true),
+                    EventDate = table.Column<DateTime>(type: "date", nullable: false),
+                    SourcePublishedOn = table.Column<DateTime>(type: "date", nullable: true),
                     Category = table.Column<string>(type: "varchar(32)", maxLength: 32, nullable: false),
                     Status = table.Column<string>(type: "varchar(16)", maxLength: 16, nullable: false),
                     SourceName = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: false),
@@ -837,6 +977,32 @@ namespace BCSStudyHub.Infrastructure.Migrations
                         name: "FK_OfficialSourceTags_OfficialSources_SourceId",
                         column: x => x.SourceId,
                         principalTable: "OfficialSources",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                })
+                .Annotation("MySQL:Charset", "utf8mb4");
+
+            migrationBuilder.CreateTable(
+                name: "DiscoveredContentVersions",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "char(36)", nullable: false),
+                    ContentId = table.Column<Guid>(type: "char(36)", nullable: false),
+                    Version = table.Column<int>(type: "int", nullable: false),
+                    Title = table.Column<string>(type: "varchar(500)", maxLength: 500, nullable: false),
+                    Excerpt = table.Column<string>(type: "varchar(600)", maxLength: 600, nullable: true),
+                    TextContent = table.Column<string>(type: "longtext", nullable: true),
+                    ContentHash = table.Column<string>(type: "varchar(64)", maxLength: 64, nullable: false),
+                    CapturedAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: false),
+                    ScanId = table.Column<Guid>(type: "char(36)", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_DiscoveredContentVersions", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_DiscoveredContentVersions_DiscoveredContents_ContentId",
+                        column: x => x.ContentId,
+                        principalTable: "DiscoveredContents",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 })
@@ -1319,7 +1485,7 @@ namespace BCSStudyHub.Infrastructure.Migrations
                     ReviewCount = table.Column<int>(type: "int", nullable: false),
                     Step = table.Column<int>(type: "int", nullable: false),
                     IntervalDays = table.Column<int>(type: "int", nullable: false),
-                    NextReviewOn = table.Column<DateOnly>(type: "date", nullable: false),
+                    NextReviewOn = table.Column<DateTime>(type: "date", nullable: false),
                     LastReviewedAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: true),
                     LastOutcome = table.Column<string>(type: "varchar(16)", maxLength: 16, nullable: true),
                     AddedAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: false)
@@ -1635,7 +1801,7 @@ namespace BCSStudyHub.Infrastructure.Migrations
                     Category = table.Column<string>(type: "varchar(16)", maxLength: 16, nullable: false),
                     Status = table.Column<string>(type: "varchar(16)", maxLength: 16, nullable: false),
                     SyllabusItemId = table.Column<Guid>(type: "char(36)", nullable: true),
-                    ReviewOn = table.Column<DateOnly>(type: "date", nullable: true),
+                    ReviewOn = table.Column<DateTime>(type: "date", nullable: true),
                     ResolvedAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: true),
                     CreatedAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: false),
                     UpdatedAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: false)
@@ -1672,7 +1838,7 @@ namespace BCSStudyHub.Infrastructure.Migrations
                     Status = table.Column<string>(type: "varchar(16)", maxLength: 16, nullable: false),
                     Step = table.Column<int>(type: "int", nullable: false),
                     IntervalDays = table.Column<int>(type: "int", nullable: false),
-                    DueOn = table.Column<DateOnly>(type: "date", nullable: false),
+                    DueOn = table.Column<DateTime>(type: "date", nullable: false),
                     ReviewCount = table.Column<int>(type: "int", nullable: false),
                     LapseCount = table.Column<int>(type: "int", nullable: false),
                     LastOutcome = table.Column<string>(type: "varchar(16)", maxLength: 16, nullable: true),
@@ -1711,8 +1877,8 @@ namespace BCSStudyHub.Infrastructure.Migrations
                     SubjectId = table.Column<Guid>(type: "char(36)", nullable: true),
                     SyllabusItemId = table.Column<Guid>(type: "char(36)", nullable: true),
                     Stage = table.Column<string>(type: "varchar(16)", maxLength: 16, nullable: true),
-                    StartDate = table.Column<DateOnly>(type: "date", nullable: false),
-                    EndDate = table.Column<DateOnly>(type: "date", nullable: true),
+                    StartDate = table.Column<DateTime>(type: "date", nullable: false),
+                    EndDate = table.Column<DateTime>(type: "date", nullable: true),
                     IsActive = table.Column<bool>(type: "tinyint(1)", nullable: false),
                     CreatedAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: false),
                     UpdatedAt = table.Column<DateTimeOffset>(type: "datetime(6)", nullable: false)
@@ -1964,7 +2130,7 @@ namespace BCSStudyHub.Infrastructure.Migrations
                     Publisher = table.Column<string>(type: "varchar(180)", maxLength: 180, nullable: false),
                     Url = table.Column<string>(type: "varchar(512)", maxLength: 512, nullable: false),
                     Citation = table.Column<string>(type: "varchar(500)", maxLength: 500, nullable: true),
-                    PublishedOn = table.Column<DateOnly>(type: "date", nullable: true),
+                    PublishedOn = table.Column<DateTime>(type: "date", nullable: true),
                     VerificationStatus = table.Column<string>(type: "varchar(20)", maxLength: 20, nullable: false)
                 },
                 constraints: table =>
@@ -2043,7 +2209,7 @@ namespace BCSStudyHub.Infrastructure.Migrations
                     Description = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true),
                     Priority = table.Column<string>(type: "varchar(16)", maxLength: 16, nullable: false),
                     Status = table.Column<string>(type: "varchar(16)", maxLength: 16, nullable: false),
-                    ScheduledDate = table.Column<DateOnly>(type: "date", nullable: false),
+                    ScheduledDate = table.Column<DateTime>(type: "date", nullable: false),
                     StartTime = table.Column<TimeOnly>(type: "time(6)", nullable: true),
                     PlannedMinutes = table.Column<int>(type: "int", nullable: false),
                     ActualMinutes = table.Column<int>(type: "int", nullable: false),
@@ -2205,7 +2371,7 @@ namespace BCSStudyHub.Infrastructure.Migrations
                     Publisher = table.Column<string>(type: "varchar(180)", maxLength: 180, nullable: false),
                     Url = table.Column<string>(type: "varchar(512)", maxLength: 512, nullable: false),
                     Citation = table.Column<string>(type: "varchar(500)", maxLength: 500, nullable: true),
-                    PublishedOn = table.Column<DateOnly>(type: "date", nullable: true),
+                    PublishedOn = table.Column<DateTime>(type: "date", nullable: true),
                     VerificationStatus = table.Column<string>(type: "varchar(20)", maxLength: 20, nullable: false)
                 },
                 constraints: table =>
@@ -2492,6 +2658,32 @@ namespace BCSStudyHub.Infrastructure.Migrations
                 columns: new[] { "ActorId", "OccurredAt" });
 
             migrationBuilder.CreateIndex(
+                name: "IX_ContentSources_BaseUrl",
+                table: "ContentSources",
+                column: "BaseUrl",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ContentSources_Category",
+                table: "ContentSources",
+                column: "Category");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ContentSources_Status_IsEnabled_Priority",
+                table: "ContentSources",
+                columns: new[] { "Status", "IsEnabled", "Priority" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ContentSourceScans_SourceId_RequestedAt",
+                table: "ContentSourceScans",
+                columns: new[] { "SourceId", "RequestedAt" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ContentSourceScans_Status_RequestedAt",
+                table: "ContentSourceScans",
+                columns: new[] { "Status", "RequestedAt" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_CurrentAffairsBookmarks_EntryId",
                 table: "CurrentAffairsBookmarks",
                 column: "EntryId");
@@ -2581,6 +2773,28 @@ namespace BCSStudyHub.Infrastructure.Migrations
                 name: "IX_CurrentAffairsStudyNotes_UserId_UpdatedAt",
                 table: "CurrentAffairsStudyNotes",
                 columns: new[] { "UserId", "UpdatedAt" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_DiscoveredContents_ContentHash",
+                table: "DiscoveredContents",
+                column: "ContentHash");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_DiscoveredContents_SourceId_UrlHash",
+                table: "DiscoveredContents",
+                columns: new[] { "SourceId", "UrlHash" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_DiscoveredContents_Status_DiscoveredAt",
+                table: "DiscoveredContents",
+                columns: new[] { "Status", "DiscoveredAt" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_DiscoveredContentVersions_ContentId_Version",
+                table: "DiscoveredContentVersions",
+                columns: new[] { "ContentId", "Version" },
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_ExamStages_Code",
@@ -2918,6 +3132,12 @@ namespace BCSStudyHub.Infrastructure.Migrations
                 name: "IX_RolePermissions_PermissionId",
                 table: "RolePermissions",
                 column: "PermissionId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ScheduledJobRuns_JobName_SlotDate",
+                table: "ScheduledJobRuns",
+                columns: new[] { "JobName", "SlotDate" },
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_StudyGoals_SubjectId",
@@ -3281,6 +3501,9 @@ namespace BCSStudyHub.Infrastructure.Migrations
                 name: "AuditLogs");
 
             migrationBuilder.DropTable(
+                name: "ContentSourceScans");
+
+            migrationBuilder.DropTable(
                 name: "CurrentAffairsBookmarks");
 
             migrationBuilder.DropTable(
@@ -3306,6 +3529,9 @@ namespace BCSStudyHub.Infrastructure.Migrations
 
             migrationBuilder.DropTable(
                 name: "CurrentAffairsStudyNotes");
+
+            migrationBuilder.DropTable(
+                name: "DiscoveredContentVersions");
 
             migrationBuilder.DropTable(
                 name: "LibraryBookDetails");
@@ -3377,6 +3603,9 @@ namespace BCSStudyHub.Infrastructure.Migrations
                 name: "RolePermissions");
 
             migrationBuilder.DropTable(
+                name: "ScheduledJobRuns");
+
+            migrationBuilder.DropTable(
                 name: "SiteSettings");
 
             migrationBuilder.DropTable(
@@ -3440,6 +3669,9 @@ namespace BCSStudyHub.Infrastructure.Migrations
                 name: "CurrentAffairsEntries");
 
             migrationBuilder.DropTable(
+                name: "DiscoveredContents");
+
+            migrationBuilder.DropTable(
                 name: "LibraryCollections");
 
             migrationBuilder.DropTable(
@@ -3480,6 +3712,9 @@ namespace BCSStudyHub.Infrastructure.Migrations
 
             migrationBuilder.DropTable(
                 name: "OfficialSources");
+
+            migrationBuilder.DropTable(
+                name: "ContentSources");
 
             migrationBuilder.DropTable(
                 name: "LibraryResources");

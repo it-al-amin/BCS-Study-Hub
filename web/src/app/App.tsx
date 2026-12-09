@@ -5,7 +5,6 @@ import { ThemeProvider } from './ThemeProvider'
 import { AuthProvider } from './AuthProvider'
 import { RequirePermission } from './RequirePermission'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
-const RoadmapPage = lazy(() => import('../features/roadmap/RoadmapPage').then((module) => ({ default: module.RoadmapPage })))
 const SyllabusPage = lazy(() => import('../features/syllabus/SyllabusPage').then((module) => ({ default: module.SyllabusPage })))
 const StagePage = lazy(() => import('../features/stages/StagePage').then((module) => ({ default: module.StagePage })))
 const SubjectsPage = lazy(() => import('../features/subjects/SubjectsPage').then((module) => ({ default: module.SubjectsPage })))
@@ -73,7 +72,6 @@ export function App() {
             <Routes>
               <Route element={<AppLayout />}>
                 <Route index element={<DashboardPage />} />
-                <Route path="roadmap" element={<RoadmapPage />} />
                 <Route path="syllabus" element={<SyllabusPage />} />
                 <Route path="notes" element={<TopicNotesPage />} />
                 <Route path="questions" element={<QuestionBankPage />} />

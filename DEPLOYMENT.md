@@ -26,6 +26,7 @@ All configuration comes from environment variables (Compose reads `.env`). Never
 | `ReverseProxy__Enabled`, `ReverseProxy__KnownProxies__0` | Trust `X-Forwarded-*` from the proxy (required behind nginx or a load balancer) |
 | `Database__ApplyMigrationsOnStartup` | `true` applies pending migrations on start (see below) |
 | `LibraryStorage__RootPath`, `__MaxFileSizeBytes`, `__UserQuotaBytes` | Upload storage location and limits |
+| `Monitoring__Scheduler__Enabled`, `__PollSeconds`, `__LeaseMinutes`, `__MaxAttempts` | Daily source-monitoring scheduler (12:00 AM Asia/Dhaka); optional, defaults need no configuration. Set `Enabled=false` on instances that should not run it |
 
 Frontend build argument: `VITE_API_BASE_URL` (default `/api/v1`, same origin through nginx).
 
@@ -92,3 +93,21 @@ The script asks you to type `RESTORE`, stops the API, replaces the database and 
 - **Frontend:** `npm ci`, lint, production build, and `npm audit`.
 
 It does not deploy. The same commands passed locally on 2026-11-21, except the `npm ci` step, which was not run locally.
+
+## Automated content and AI pipeline (Phases 3-8)
+
+Environment variables (never commit them, never put them in `appsettings*.json`):
+
+| Variable | Purpose |
+|---|---|
+| `ANTHROPIC_API_KEY` | Claude. Without it every AI endpoint answers 503 and nothing else is affected. |
+| `YOUTUBE_API_KEY` | YouTube Data API v3 for channel discovery. Without it YouTube sources fail with a short message. |
+| `Ai__DailyTokenBudget` | Daily token cap (default 300000). The cap is enforced per API process; with several instances each can overshoot by one reservation. |
+
+Migration order (the Nov migrations were replaced by one full initial migration): `AddSourceVerificationAndDailyScheduler`, `AddAiTopicSuggestions`, `AddStudyMaterials`, `AddBookAnalysis`. Phases 6 and 8 need none. Do not apply the stale scripts `deploy/sql/phase3.sql` and `deploy/sql/20261208205100_*.sql`.
+
+Operations:
+- Sources are seeded **disabled**. Enable one only after its robots/terms/API/licence check.
+- The daily job runs at 00:00 Asia/Dhaka. `GET api/v1/admin/pipeline/overview` shows source health, review queues, AI use and the last run.
+- YouTube terms limit how long API data may be cached (30 days); there is no expiry job yet.
+- Book analysis runs inside the HTTP request. Raise the reverse-proxy timeout (at least 120 s) or keep books small until a background worker exists.

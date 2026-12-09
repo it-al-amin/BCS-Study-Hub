@@ -28,6 +28,7 @@ public enum DiscoveredContentKind
     Document,
     Notice,
     Other,
+    Video,
 }
 
 /// <summary>An item a scan found at a configured source. Private and unreviewed until someone verifies it.</summary>

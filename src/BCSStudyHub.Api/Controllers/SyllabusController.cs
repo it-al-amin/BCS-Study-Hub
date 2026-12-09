@@ -71,6 +71,7 @@ public sealed class SyllabusController(ISyllabusService syllabusService) : Contr
     }
 
     [HttpGet("items")]
+    [HttpGet("chapters")]
     [HttpGet("topics")]
     [HttpGet("subtopics")]
     [ProducesResponseType<PagedResponse<SyllabusItemDto>>(StatusCodes.Status200OK)]
@@ -83,7 +84,11 @@ public sealed class SyllabusController(ISyllabusService syllabusService) : Contr
         [FromQuery] int pageSize = 50,
         CancellationToken cancellationToken = default)
     {
-        if (Request.Path.Value?.EndsWith("/topics", StringComparison.OrdinalIgnoreCase) == true)
+        if (Request.Path.Value?.EndsWith("/chapters", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            kind = nameof(BCSStudyHub.Domain.Entities.SyllabusItemKind.Chapter);
+        }
+        else if (Request.Path.Value?.EndsWith("/topics", StringComparison.OrdinalIgnoreCase) == true)
         {
             kind = nameof(BCSStudyHub.Domain.Entities.SyllabusItemKind.Topic);
         }

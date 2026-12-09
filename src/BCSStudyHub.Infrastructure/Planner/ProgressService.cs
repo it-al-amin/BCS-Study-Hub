@@ -54,7 +54,7 @@ internal sealed class ProgressService(
         }
 
         var items = await dbContext.SyllabusItems.AsNoTracking()
-            .Where(item => item.SyllabusSubject.SyllabusVersionId == versionId && (subjectId == null || item.SyllabusSubject.SubjectId == subjectId))
+            .Where(item => item.Kind != SyllabusItemKind.Chapter && item.SyllabusSubject.SyllabusVersionId == versionId && (subjectId == null || item.SyllabusSubject.SubjectId == subjectId))
             .OrderBy(item => item.SyllabusSubject.SortOrder).ThenBy(item => item.SortOrder)
             .Select(item => new { item.Id, item.Title, item.Kind, item.ParentId, item.SyllabusSubject.SubjectId, SubjectName = item.SyllabusSubject.Subject.Name })
             .ToListAsync(cancellationToken);
@@ -87,7 +87,7 @@ internal sealed class ProgressService(
     {
         PlannerValidation.Validate(input);
         var item = await dbContext.SyllabusItems.AsNoTracking()
-            .Where(candidate => candidate.Id == syllabusItemId && candidate.SyllabusSubject.SyllabusVersion.Status == SyllabusVersionStatus.Published)
+            .Where(candidate => candidate.Id == syllabusItemId && candidate.Kind != SyllabusItemKind.Chapter && candidate.SyllabusSubject.SyllabusVersion.Status == SyllabusVersionStatus.Published)
             .Select(candidate => new { candidate.SyllabusSubject.SyllabusVersionId, candidate.SyllabusSubject.SubjectId })
             .SingleOrDefaultAsync(cancellationToken);
         if (item is null)
@@ -272,7 +272,7 @@ internal sealed class ProgressService(
             .ToListAsync(cancellationToken);
         var versionIds = versions.Select(version => version.Id).ToArray();
         var items = await dbContext.SyllabusItems.AsNoTracking()
-            .Where(item => versionIds.Contains(item.SyllabusSubject.SyllabusVersionId))
+            .Where(item => item.Kind != SyllabusItemKind.Chapter && versionIds.Contains(item.SyllabusSubject.SyllabusVersionId))
             .Select(item => new { item.Id, VersionId = item.SyllabusSubject.SyllabusVersionId, item.SyllabusSubject.SubjectId })
             .ToListAsync(cancellationToken);
         var itemIds = items.Select(item => item.Id).ToArray();

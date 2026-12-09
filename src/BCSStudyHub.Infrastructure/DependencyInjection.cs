@@ -95,10 +95,33 @@ public static class DependencyInjection
         services.Configure<BCSStudyHub.Infrastructure.Crawling.CrawlerOptions>(configuration.GetSection(BCSStudyHub.Infrastructure.Crawling.CrawlerOptions.SectionName));
         services.AddSingleton<BCSStudyHub.Infrastructure.Crawling.ISafeHttpFetcher, BCSStudyHub.Infrastructure.Crawling.SafeHttpFetcher>();
         services.AddSingleton<BCSStudyHub.Infrastructure.Crawling.RobotsService>();
+        services.AddHttpClient<BCSStudyHub.Infrastructure.Crawling.IYouTubeClient, BCSStudyHub.Infrastructure.Crawling.YouTubeApiClient>(client =>
+        {
+            client.BaseAddress = new Uri("https://www.googleapis.com/youtube/v3/");
+            client.Timeout = TimeSpan.FromSeconds(20);
+        });
         services.AddScoped<BCSStudyHub.Infrastructure.Crawling.ContentScanProcessor>();
         services.AddHostedService<BCSStudyHub.Infrastructure.Crawling.ContentScanWorker>();
         services.AddScoped<BCSStudyHub.Application.ContentSources.IDiscoveredContentService, BCSStudyHub.Infrastructure.ContentSources.DiscoveredContentService>();
         services.AddScoped<BCSStudyHub.Application.ContentSources.IContentSourceService, BCSStudyHub.Infrastructure.ContentSources.ContentSourceService>();
+        services.AddScoped<BCSStudyHub.Application.ContentSources.ISourceVerificationService, BCSStudyHub.Infrastructure.ContentSources.SourceVerificationService>();
+        services.AddScoped<BCSStudyHub.Application.ContentSources.IMonitoringRunService, BCSStudyHub.Infrastructure.ContentSources.MonitoringRunService>();
+
+        // Daily source monitoring (12:00 AM Asia/Dhaka): the scheduler owns timing and locking, the job owns the crawling decisions.
+        services.Configure<BCSStudyHub.Infrastructure.Scheduling.MonitoringSchedulerOptions>(configuration.GetSection(BCSStudyHub.Infrastructure.Scheduling.MonitoringSchedulerOptions.SectionName));
+        services.AddScoped<BCSStudyHub.Infrastructure.Crawling.SourceScanPlanner>();
+        services.AddScoped<BCSStudyHub.Infrastructure.Scheduling.IScheduledJob, BCSStudyHub.Infrastructure.Crawling.SourceMonitoringJob>();
+        services.AddScoped<BCSStudyHub.Infrastructure.Scheduling.ScheduledJobCoordinator>();
+        services.AddHostedService<BCSStudyHub.Infrastructure.Scheduling.DailyMonitoringHostedService>();
+        services.Configure<BCSStudyHub.Infrastructure.Ai.AiOptions>(configuration.GetSection(BCSStudyHub.Infrastructure.Ai.AiOptions.SectionName));
+        services.AddSingleton<BCSStudyHub.Application.Ai.IAiProvider, BCSStudyHub.Infrastructure.Ai.ClaudeAiProvider>();
+        services.AddScoped<BCSStudyHub.Infrastructure.Ai.AiCallRunner>();
+        services.AddScoped<BCSStudyHub.Application.Ai.ITopicClassificationService, BCSStudyHub.Infrastructure.Ai.TopicClassificationService>();
+        services.AddScoped<BCSStudyHub.Application.StudyMaterials.IStudyMaterialService, BCSStudyHub.Infrastructure.StudyMaterials.StudyMaterialService>();
+        services.Configure<BCSStudyHub.Infrastructure.Books.BookAnalysisOptions>(configuration.GetSection(BCSStudyHub.Infrastructure.Books.BookAnalysisOptions.SectionName));
+        services.AddScoped<BCSStudyHub.Application.Library.IBookAnalysisService, BCSStudyHub.Infrastructure.Books.BookAnalysisService>();
+        services.AddScoped<BCSStudyHub.Application.Admin.IPipelineOverviewService, BCSStudyHub.Infrastructure.Admin.PipelineOverviewService>();
+        services.AddScoped<BCSStudyHub.Application.Practice.IPracticeDraftService, BCSStudyHub.Infrastructure.Practice.PracticeDraftService>();
         services.AddScoped<IAuditQueryService, AuditQueryService>();
         services.AddScoped<IAdminOverviewService, AdminOverviewService>();
         services.AddScoped<ITagAdminService, TagAdminService>();

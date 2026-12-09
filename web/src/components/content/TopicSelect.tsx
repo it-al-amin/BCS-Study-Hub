@@ -14,7 +14,7 @@ function flatten(items: SyllabusItem[], depth = 0): { item: SyllabusItem; depth:
 const selectClass = 'mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm dark:border-slate-700 dark:bg-slate-950'
 
 /**
- * Hierarchical single selection: syllabus version → subject → topic/subtopic (indented).
+ * Hierarchical single selection: syllabus version → subject → topic/subtopic (indented; chapters are shown as non-selectable headings).
  * Used wherever one subject or topic is chosen (planner tasks, sessions, mistakes, admin forms).
  */
 export function TopicSelect({
@@ -77,7 +77,7 @@ export function TopicSelect({
       <label className="text-xs font-medium text-slate-600 dark:text-slate-300">Topic
         <select className={selectClass} disabled={!subject || topics.length === 0} value={value?.syllabusItemId ?? ''} onChange={(event) => value && onChange({ ...value, syllabusItemId: event.target.value || null })}>
           <option value="">{subject && topics.length === 0 ? 'No detailed topics' : '— Whole subject —'}</option>
-          {topics.map(({ item, depth }) => <option key={item.id} value={item.id}>{`${'  '.repeat(depth)}${depth > 0 ? '↳ ' : ''}${item.title}`}</option>)}
+          {topics.map(({ item, depth }) => <option key={item.id} value={item.id} disabled={item.kind === 'Chapter'}>{`${'  '.repeat(depth)}${depth > 0 ? '↳ ' : ''}${item.title}`}</option>)}
         </select>
       </label>
     </fieldset>

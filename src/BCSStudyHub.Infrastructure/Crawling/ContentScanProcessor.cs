@@ -1,4 +1,5 @@
 using System.Text;
+using BCSStudyHub.Application.ContentSources;
 using BCSStudyHub.Domain.Entities;
 using BCSStudyHub.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +15,8 @@ internal sealed class ContentScanProcessor(
     RobotsService robots,
     IOptions<CrawlerOptions> options,
     TimeProvider timeProvider,
-    ILogger<ContentScanProcessor> logger)
+    ILogger<ContentScanProcessor> logger,
+    IYouTubeClient? youTube = null)
 {
     private const int MaxFullTextCharacters = 200_000;
     private const int ExcerptCharacters = 500;
@@ -68,6 +70,8 @@ internal sealed class ContentScanProcessor(
                 return await DiscoverSitemapAsync(source, cancellationToken);
             case ContentExtractionMethod.HtmlExtraction:
                 return await DiscoverHtmlAsync(source, counts, cancellationToken);
+            case ContentExtractionMethod.Api when YouTubeChannel.IsYouTube(source.BaseUrl):
+                return await DiscoverYouTubeAsync(source, cancellationToken);
             case ContentExtractionMethod.ManualOnly:
                 throw new FetchException("This source is set to manual only; choose a feed, sitemap or HTML extraction method to scan it.");
             default:
@@ -79,7 +83,7 @@ internal sealed class ContentScanProcessor(
     {
         var feedUrl = new Uri(source.FeedUrl ?? throw new FetchException("The source has no feed URL."));
         await EnsureAllowedAsync(feedUrl, cancellationToken);
-        var result = await fetcher.FetchAsync(feedUrl, new FetchOptions(AcceptedContentTypes: XmlTypes), cancellationToken);
+        var result = await fetcher.FetchAsync(feedUrl, new FetchOptions(AcceptedContentTypes: Accepted(source, XmlTypes)), cancellationToken);
         return Filter(source, FeedParser.Parse(result.Body, result.FinalUri, LanguageHint(source)));
     }
 
@@ -99,7 +103,7 @@ internal sealed class ContentScanProcessor(
             }
 
             await EnsureAllowedAsync(current, cancellationToken);
-            var fetched = await fetcher.FetchAsync(current, new FetchOptions(AcceptedContentTypes: XmlTypes), cancellationToken);
+            var fetched = await fetcher.FetchAsync(current, new FetchOptions(AcceptedContentTypes: Accepted(source, XmlTypes)), cancellationToken);
             var parsed = SitemapParser.Parse(fetched.Body);
             entries.AddRange(parsed.Urls.Where(entry => entry.Location.IdnHost.Equals(host, StringComparison.OrdinalIgnoreCase)));
             foreach (var child in parsed.ChildSitemaps)
@@ -119,7 +123,7 @@ internal sealed class ContentScanProcessor(
     {
         var baseUrl = new Uri(source.BaseUrl);
         await EnsureAllowedAsync(baseUrl, cancellationToken);
-        var listing = await fetcher.FetchAsync(baseUrl, new FetchOptions(AcceptedContentTypes: HtmlTypes), cancellationToken);
+        var listing = await fetcher.FetchAsync(baseUrl, new FetchOptions(AcceptedContentTypes: Accepted(source, HtmlTypes)), cancellationToken);
         var page = HtmlPage.Extract(Encoding.UTF8.GetString(listing.Body), listing.FinalUri);
         var candidates = page.Links
             .Where(link => link.IdnHost.Equals(baseUrl.IdnHost, StringComparison.OrdinalIgnoreCase)
@@ -137,7 +141,7 @@ internal sealed class ContentScanProcessor(
                     continue;
                 }
 
-                var fetched = await fetcher.FetchAsync(link, new FetchOptions(AcceptedContentTypes: HtmlTypes), cancellationToken);
+                var fetched = await fetcher.FetchAsync(link, new FetchOptions(AcceptedContentTypes: Accepted(source, HtmlTypes)), cancellationToken);
                 var extracted = HtmlPage.Extract(Encoding.UTF8.GetString(fetched.Body), fetched.FinalUri);
                 var url = Uri.TryCreate(fetched.FinalUri, extracted.Canonical, out var canonical)
                           && canonical.Scheme == Uri.UriSchemeHttps
@@ -156,6 +160,18 @@ internal sealed class ContentScanProcessor(
         }
 
         return items;
+    }
+
+    /// <summary>Lists a channel's recent public, embeddable uploads through the official YouTube Data API. Metadata and links only.</summary>
+    private async Task<List<DiscoveredItem>> DiscoverYouTubeAsync(ContentSource source, CancellationToken cancellationToken)
+    {
+        var client = youTube ?? throw new FetchException("YouTube discovery is not available.");
+        var channelId = YouTubeChannel.ParseChannelId(source.BaseUrl)
+            ?? throw new FetchException("Use the channel's /channel/UC... URL as the base URL; handles and custom names are not supported.");
+        var videos = await client.GetRecentUploadsAsync(channelId, Math.Min(settings.MaxItemsPerScan, 50), cancellationToken);
+        return videos.Select(video => new DiscoveredItem(
+            new Uri($"https://www.youtube.com/watch?v={video.VideoId}"), video.Title, video.Summary, video.PublishedAt,
+            video.Language ?? LanguageHint(source), null, DiscoveredContentKind.Video)).ToList();
     }
 
     private async Task EnsureAllowedAsync(Uri uri, CancellationToken cancellationToken)
@@ -299,6 +315,21 @@ internal sealed class ContentScanProcessor(
 
     private static string? Truncate(string? value, int max) =>
         value is null ? null : value.Length <= max ? value : value[..max];
+
+    /// <summary>A source's allowed content types can only narrow what the extraction method reads, never widen it.</summary>
+    private static string[] Accepted(ContentSource source, string[] methodTypes)
+    {
+        var allowed = SourceContentTypes.Parse(source.AllowedContentTypes);
+        if (allowed.Count == 0)
+        {
+            return methodTypes;
+        }
+
+        var effective = methodTypes.Where(allowed.Contains).ToArray();
+        return effective.Length > 0
+            ? effective
+            : throw new FetchException("The source's allowed content types do not include any type this extraction method can read.");
+    }
 
     private static readonly string[] XmlTypes =
         ["application/xml", "text/xml", "application/rss+xml", "application/atom+xml", "application/rdf+xml", "text/plain"];

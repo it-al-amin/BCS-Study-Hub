@@ -212,6 +212,18 @@ public sealed class AdminSyllabusController(ISyllabusService syllabusService) : 
         return Ok(result);
     }
 
+    [HttpPost("chapters")]
+    public async Task<IActionResult> CreateChapter(
+        [FromBody] CreateSyllabusItemRequest request,
+        CancellationToken cancellationToken)
+    {
+        var chapter = await syllabusService.CreateItemAsync(
+            SyllabusItemKindRequest.Chapter,
+            request,
+            cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, chapter);
+    }
+
     [HttpPost("topics")]
     public async Task<IActionResult> CreateTopic(
         [FromBody] CreateSyllabusItemRequest request,

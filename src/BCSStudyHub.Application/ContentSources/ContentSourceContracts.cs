@@ -78,6 +78,29 @@ public static class SourceUrlRules
     }
 }
 
+/// <summary>The MIME types a source may be restricted to. Anything else is rejected when the source is saved.</summary>
+public static class SourceContentTypes
+{
+    public static readonly IReadOnlyList<string> Known =
+    [
+        "text/html", "application/xhtml+xml", "application/xml", "text/xml", "application/rss+xml",
+        "application/atom+xml", "application/rdf+xml", "text/plain",
+    ];
+
+    /// <summary>Splits a comma-separated list into lower-case, trimmed, distinct types. Null or blank gives an empty list.</summary>
+    public static IReadOnlyList<string> Parse(string? value) =>
+        string.IsNullOrWhiteSpace(value)
+            ? []
+            : value.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(type => type.ToLowerInvariant()).Distinct().ToList();
+
+    public static string? Normalize(string? value)
+    {
+        var types = Parse(value);
+        return types.Count == 0 ? null : string.Join(',', types);
+    }
+}
+
 public sealed record ContentSourceInput : IValidatableObject
 {
     [Required, StringLength(200, MinimumLength = 2)]
@@ -133,8 +156,16 @@ public sealed record ContentSourceInput : IValidatableObject
     [StringLength(2000)]
     public string? Notes { get; init; }
 
+    [StringLength(300)]
+    public string? AllowedContentTypes { get; init; }
+
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
+        foreach (var type in SourceContentTypes.Parse(AllowedContentTypes).Where(type => !SourceContentTypes.Known.Contains(type)))
+        {
+            yield return new ValidationResult($"'{type}' is not a supported content type.", [nameof(AllowedContentTypes)]);
+        }
+
         if (!TryEnum<ContentSourceType>(SourceType, out _))
         {
             yield return new ValidationResult("Unknown source type.", [nameof(SourceType)]);
@@ -219,7 +250,69 @@ public sealed record ContentSourceDto(
     string? LastError,
     int ConsecutiveFailures,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    string? AllowedContentTypes,
+    string RobotsPolicy,
+    DateTimeOffset? RobotsCheckedAt,
+    string VerificationStatus,
+    DateTimeOffset? LastVerifiedAt,
+    Guid? VerifiedById,
+    DateTimeOffset? VerificationExpiresAt,
+    bool CanBeEnabled,
+    string? EnableBlockedReason);
+
+/// <summary>A reviewer's decision on a source. Verified needs a review note and a robots policy that permits crawling.</summary>
+public sealed record ContentSourceVerificationRequest : IValidatableObject
+{
+    [Required]
+    public string Status { get; init; } = nameof(ContentSourceVerificationStatus.Unverified);
+
+    /// <summary>Optional override of the stored robots finding, for example when the server cannot reach robots.txt but a person read it.</summary>
+    public string? RobotsPolicy { get; init; }
+
+    [StringLength(1000)]
+    public string? Note { get; init; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (!ContentSourceInput.TryEnum<ContentSourceVerificationStatus>(Status, out var status))
+        {
+            yield return new ValidationResult("Unknown verification status.", [nameof(Status)]);
+        }
+        else if (status != ContentSourceVerificationStatus.Unverified && (Note is null || Note.Trim().Length < 10))
+        {
+            yield return new ValidationResult(
+                "A review note of at least 10 characters is required: record what was checked (terms of use, API or licence policy).", [nameof(Note)]);
+        }
+
+        if (!string.IsNullOrWhiteSpace(RobotsPolicy) && !ContentSourceInput.TryEnum<RobotsPolicy>(RobotsPolicy, out _))
+        {
+            yield return new ValidationResult("Unknown robots policy.", [nameof(RobotsPolicy)]);
+        }
+    }
+}
+
+public sealed record RobotsCheckResultDto(
+    string RobotsPolicy,
+    DateTimeOffset CheckedAt,
+    string Detail,
+    double? CrawlDelaySeconds);
+
+public sealed record ScheduledJobRunDto(
+    Guid Id,
+    string JobName,
+    DateOnly SlotDate,
+    string Status,
+    int Attempt,
+    bool IsCatchUp,
+    string LeaseOwner,
+    DateTimeOffset StartedAt,
+    DateTimeOffset? CompletedAt,
+    DateTimeOffset? NextAttemptAt,
+    int ProcessedCount,
+    int SkippedCount,
+    string? Summary,
+    string? Error);
 
 public sealed record ContentSourceScanDto(
     Guid Id,
@@ -254,6 +347,18 @@ public sealed record ContentSourceQuery(
     bool? Enabled,
     int PageNumber = 1,
     int PageSize = 25);
+
+/// <summary>Reviews and robots checks that gate enabling a source. Kept apart from CRUD so the rules live in one place.</summary>
+public interface ISourceVerificationService
+{
+    Task<ContentSourceDto> SetVerificationAsync(Guid id, ContentSourceVerificationRequest request, Guid actorId, CancellationToken cancellationToken);
+    Task<RobotsCheckResultDto> CheckRobotsAsync(Guid id, Guid actorId, CancellationToken cancellationToken);
+}
+
+public interface IMonitoringRunService
+{
+    Task<PagedResponse<ScheduledJobRunDto>> ListRunsAsync(string? jobName, int pageNumber, int pageSize, CancellationToken cancellationToken);
+}
 
 public interface IContentSourceService
 {

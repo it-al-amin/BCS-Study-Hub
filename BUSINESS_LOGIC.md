@@ -3,7 +3,7 @@
 Edit this file freely; it summarises what the system does today.
 
 ## Purpose
-A study platform for Bangladesh Civil Service (BCS) candidates: structured syllabus, practice (MCQ / Written / Viva), a digital library, current affairs, and personal planning/progress tracking. Content is curated by editors; nothing is scraped or AI-graded.
+A study platform for Bangladesh Civil Service (BCS) candidates: structured syllabus, practice (MCQ / Written / Viva), a digital library, current affairs, and personal planning/progress tracking. Content is curated by editors. Configured sources may be monitored for new material, and AI may draft study content, but nothing reaches learners until a person has reviewed and approved it. Nothing is AI-graded.
 
 ## Users and roles
 | Role | Can do |
@@ -18,7 +18,7 @@ Access is permission-based (`dashboard.read`, `syllabus.read`, `content.manage`,
 
 1. **Syllabus**
    - Exam stages: Preliminary, Written, Viva.
-   - Versioned syllabus per stage/track → subjects → papers → topics/subtopics, each with source links and a verification status.
+   - Versioned syllabus per stage/track → subjects → papers → chapters → topics → subtopics, each with source links and a verification status. A chapter is a container (no learner progress); a topic may also sit directly under a paper.
    - Lifecycle: draft → published → archived. Only published syllabus is visible to candidates.
    - Candidates mark per-topic progress and mastery.
 
@@ -55,7 +55,14 @@ Access is permission-based (`dashboard.read`, `syllabus.read`, `content.manage`,
    - Users and roles, content management, site settings (name, announcement, footer), audit log.
 
 ## Key rules
-- Content policy: editors write summaries in their own words with a cited source; no copyrighted full-text upload without rights; no scraping of third-party content.
+- Content policy: summaries carry a cited source; no copyrighted full-text upload without rights; collection only from sources an authorised user has configured and enabled (see CRAWLING_POLICY.md).
+- AI policy (applies to every AI-assisted feature):
+  - AI may generate study notes, summaries, explanations and practice questions.
+  - AI output is always saved as **Draft**. A human reviewer must approve it before publication; nothing is auto-published.
+  - AI never marks its own output as verified. Verification is a human action tied to a source.
+  - Every factual claim should have a traceable source where possible; verified facts and AI-generated explanations are labelled differently in the UI.
+  - AI never fabricates previous BCS examination questions. Past questions come only from a documented source.
+  - Copyright, licensing and website access policies are respected; AI output is a transformative summary, not a copy.
 - Learners only see published content; drafts and archived items stay hidden.
 - Everything a learner creates (progress, notes, bookmarks, attempts) is private to that user.
 - Sensitive operations are permission-checked, validated, rate-limited where relevant, and audited.

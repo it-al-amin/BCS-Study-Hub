@@ -8,7 +8,7 @@ namespace BCSStudyHub.Api.Controllers;
 [ApiController]
 [Route("api/v1/admin/content-sources")]
 [Authorize(Policy = PermissionCodes.SourcesManage)]
-public sealed class ContentSourcesController(IContentSourceService sources) : ControllerBase
+public sealed class ContentSourcesController(IContentSourceService sources, ISourceVerificationService verification) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> List(
@@ -38,6 +38,16 @@ public sealed class ContentSourcesController(IContentSourceService sources) : Co
     public async Task<IActionResult> Update(Guid id, [FromBody] ContentSourceInput input, CancellationToken cancellationToken) =>
         Ok(await sources.UpdateAsync(id, input, AdminHttp.UserId(User), cancellationToken));
 
+    /// <summary>Records a reviewer's decision (verified, restricted or unverified). A source can only be enabled while verified.</summary>
+    [HttpPut("{id:guid}/verification")]
+    public async Task<IActionResult> SetVerification(Guid id, [FromBody] ContentSourceVerificationRequest request, CancellationToken cancellationToken) =>
+        Ok(await verification.SetVerificationAsync(id, request, AdminHttp.UserId(User), cancellationToken));
+
+    /// <summary>Reads the host's robots.txt now and stores the finding (allowed, absent, restricted or unreachable).</summary>
+    [HttpPost("{id:guid}/robots-check")]
+    public async Task<IActionResult> CheckRobots(Guid id, CancellationToken cancellationToken) =>
+        Ok(await verification.CheckRobotsAsync(id, AdminHttp.UserId(User), cancellationToken));
+
     [HttpPost("{id:guid}/enable")]
     public async Task<IActionResult> Enable(Guid id, CancellationToken cancellationToken) =>
         Ok(await sources.SetEnabledAsync(id, true, AdminHttp.UserId(User), cancellationToken));
@@ -61,7 +71,7 @@ public sealed class ContentSourcesController(IContentSourceService sources) : Co
         return NoContent();
     }
 
-    /// <summary>Queues a manual scan. Phase 1 records the request; the scan worker arrives in Phase 4.</summary>
+    /// <summary>Queues a manual scan; the background scan worker picks it up.</summary>
     [HttpPost("{id:guid}/scans")]
     public async Task<IActionResult> RequestScan(Guid id, CancellationToken cancellationToken) =>
         Accepted(await sources.RequestScanAsync(id, AdminHttp.UserId(User), cancellationToken));

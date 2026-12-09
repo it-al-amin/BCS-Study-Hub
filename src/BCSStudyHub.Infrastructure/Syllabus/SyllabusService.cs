@@ -369,7 +369,7 @@ internal sealed class SyllabusService(
             .Select(mapping => mapping.Id)
             .ToArrayAsync(cancellationToken);
         var itemIds = await dbContext.SyllabusItems.AsNoTracking()
-            .Where(item => mappingIds.Contains(item.SyllabusSubjectId))
+            .Where(item => mappingIds.Contains(item.SyllabusSubjectId) && item.Kind != SyllabusItemKind.Chapter)
             .Select(item => item.Id)
             .ToArrayAsync(cancellationToken);
         var completed = await dbContext.TopicProgress.AsNoTracking()
@@ -391,6 +391,11 @@ internal sealed class SyllabusService(
         if (item is null || item.SyllabusSubject.SyllabusVersion.Status != SyllabusVersionStatus.Published)
         {
             return false;
+        }
+
+        if (item.Kind == SyllabusItemKind.Chapter)
+        {
+            throw Invalid("Progress is tracked on topics and subtopics, not on chapters.");
         }
 
         var progress = await dbContext.TopicProgress.SingleOrDefaultAsync(
@@ -811,6 +816,7 @@ internal sealed class SyllabusService(
             {
                 SyllabusItemKindRequest.Topic => SyllabusItemKind.Topic,
                 SyllabusItemKindRequest.Subtopic => SyllabusItemKind.Subtopic,
+                SyllabusItemKindRequest.Chapter => SyllabusItemKind.Chapter,
                 _ => throw Invalid("The syllabus item type is not supported."),
             },
             Title = request.Title.Trim(),
@@ -842,6 +848,12 @@ internal sealed class SyllabusService(
         if (!Enum.TryParse<SyllabusVerificationStatus>(request.VerificationStatus, true, out var verificationStatus))
         {
             throw Invalid("The item verification status is not supported.");
+        }
+
+        if (request.PaperId != item.PaperId &&
+            await dbContext.SyllabusItems.AnyAsync(candidate => candidate.ParentId == id, cancellationToken))
+        {
+            throw Invalid("An item with child items cannot move to another paper; move its children first.");
         }
 
         await ValidateItemPlacementAsync(
@@ -1177,29 +1189,32 @@ internal sealed class SyllabusService(
             throw Invalid("The selected paper does not belong to this syllabus subject.");
         }
 
-        if (kind == SyllabusItemKindRequest.Topic && parentId.HasValue)
+        if (kind == SyllabusItemKindRequest.Chapter && parentId.HasValue)
         {
-            throw Invalid("A topic cannot have a parent item; create subtopics under a topic.");
+            throw Invalid("A chapter cannot have a parent item.");
         }
 
-        if (kind == SyllabusItemKindRequest.Subtopic)
+        if (kind == SyllabusItemKindRequest.Subtopic && !parentId.HasValue)
         {
-            if (!parentId.HasValue)
-            {
-                throw Invalid("A subtopic must have a parent topic.");
-            }
+            throw Invalid("A subtopic must have a parent topic.");
+        }
 
+        // A topic may stay at the root (legacy shape) or sit under a chapter; a subtopic always sits under a topic.
+        if (parentId.HasValue)
+        {
+            var expectedParentKind = kind == SyllabusItemKindRequest.Subtopic ? SyllabusItemKind.Topic : SyllabusItemKind.Chapter;
+            var parentName = expectedParentKind == SyllabusItemKind.Topic ? "topic" : "chapter";
             var parent = await dbContext.SyllabusItems.SingleOrDefaultAsync(
                 item => item.Id == parentId && item.SyllabusSubjectId == syllabusSubjectId,
                 cancellationToken);
-            if (parent is null || parent.Kind != SyllabusItemKind.Topic || parent.Id == itemId)
+            if (parent is null || parent.Kind != expectedParentKind || parent.Id == itemId)
             {
-                throw Invalid("A subtopic must belong to a topic in the same syllabus subject.");
+                throw Invalid($"A {kind.ToString().ToLowerInvariant()} must belong to a {parentName} in the same syllabus subject.");
             }
 
             if (parent.PaperId != paperId)
             {
-                throw Invalid("A subtopic must belong to the same paper as its parent topic.");
+                throw Invalid($"A {kind.ToString().ToLowerInvariant()} must belong to the same paper as its parent {parentName}.");
             }
         }
     }

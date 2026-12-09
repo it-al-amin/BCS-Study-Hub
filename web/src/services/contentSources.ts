@@ -8,6 +8,9 @@ export type ExtractionMethod = (typeof extractionMethods)[number]
 export type RetentionPolicy = (typeof retentionPolicies)[number]
 export type SourceHealth = 'NeverScanned' | 'Healthy' | 'NeedsAttention' | 'Failing'
 export type ScanStatus = 'Queued' | 'Running' | 'Succeeded' | 'PartiallySucceeded' | 'Failed' | 'Cancelled'
+export type RobotsPolicy = 'Unchecked' | 'Allowed' | 'Absent' | 'Restricted' | 'Unreachable'
+export type VerificationStatus = 'Unverified' | 'Verified' | 'Restricted'
+export type RunStatus = 'Running' | 'Succeeded' | 'Failed' | 'Abandoned'
 
 export interface ContentSourceInput {
   name: string
@@ -28,6 +31,8 @@ export interface ContentSourceInput {
   requiresVerification: boolean
   rightsNote: string | null
   notes: string | null
+  /** Comma-separated MIME types; empty means the scanner defaults. It can only narrow them. */
+  allowedContentTypes: string | null
 }
 
 export interface ContentSource extends ContentSourceInput {
@@ -41,6 +46,44 @@ export interface ContentSource extends ContentSourceInput {
   consecutiveFailures: number
   createdAt: string
   updatedAt: string
+  robotsPolicy: RobotsPolicy
+  robotsCheckedAt: string | null
+  verificationStatus: VerificationStatus
+  lastVerifiedAt: string | null
+  verifiedById: string | null
+  verificationExpiresAt: string | null
+  canBeEnabled: boolean
+  enableBlockedReason: string | null
+}
+
+export interface VerificationInput {
+  status: VerificationStatus
+  robotsPolicy?: RobotsPolicy
+  note: string
+}
+
+export interface RobotsCheckResult {
+  robotsPolicy: RobotsPolicy
+  checkedAt: string
+  detail: string
+  crawlDelaySeconds: number | null
+}
+
+export interface ScheduledJobRun {
+  id: string
+  jobName: string
+  slotDate: string
+  status: RunStatus
+  attempt: number
+  isCatchUp: boolean
+  leaseOwner: string
+  startedAt: string
+  completedAt: string | null
+  nextAttemptAt: string | null
+  processedCount: number
+  skippedCount: number
+  summary: string | null
+  error: string | null
 }
 
 export interface ContentSourceScan {
@@ -91,6 +134,9 @@ class ContentSourcesApi extends ApiClient {
     return this.post<ContentSource>(`${base}/${encode(id)}/${action}`, {}, token)
   }
   remove(id: string, token: string) { return this.delete(`${base}/${encode(id)}`, token) }
+  verify(id: string, input: VerificationInput, token: string) { return this.put<ContentSource>(`${base}/${encode(id)}/verification`, input, token) }
+  checkRobots(id: string, token: string) { return this.post<RobotsCheckResult>(`${base}/${encode(id)}/robots-check`, {}, token) }
+  runs(token: string) { return this.get<PagedResult<ScheduledJobRun>>(`/admin/monitoring/runs?${queryString({ pageSize: 30 })}`, token) }
   requestScan(id: string, token: string) { return this.post<ContentSourceScan>(`${base}/${encode(id)}/scans`, {}, token) }
   retryScan(scanId: string, token: string) { return this.post<ContentSourceScan>(`${base}/scans/${encode(scanId)}/retry`, {}, token) }
   scans(query: { sourceId?: string; status?: string }, token: string) {

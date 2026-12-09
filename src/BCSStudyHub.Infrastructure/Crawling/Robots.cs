@@ -157,23 +157,8 @@ internal sealed class RobotsService(ISafeHttpFetcher fetcher, IOptions<CrawlerOp
             return cached.Rules;
         }
 
-        RobotsRules rules;
-        var ttl = TimeSpan.FromHours(1);
-        try
-        {
-            var result = await fetcher.FetchAsync(
-                new Uri($"https://{host}/robots.txt"), new FetchOptions(AcceptedContentTypes: TextTypes), cancellationToken);
-            rules = RobotsRules.Parse(Encoding.UTF8.GetString(result.Body), options.Value.RobotsToken);
-        }
-        catch (FetchException exception) when (exception.StatusCode is >= 400 and < 500 and not 429)
-        {
-            rules = RobotsRules.AllowAll; // No robots.txt: everything is allowed.
-        }
-        catch (FetchException)
-        {
-            rules = RobotsRules.DisallowAll; // Server error or network failure: stay away until it recovers.
-            ttl = TimeSpan.FromMinutes(10);
-        }
+        var (rules, found) = await LoadAsync(host, cancellationToken);
+        var ttl = found == RobotsFinding.Unreachable ? TimeSpan.FromMinutes(10) : TimeSpan.FromHours(1);
 
         if (rules.CrawlDelay is { } delay)
         {
@@ -184,4 +169,46 @@ internal sealed class RobotsService(ISafeHttpFetcher fetcher, IOptions<CrawlerOp
         cache[host] = new Entry(rules, now + ttl);
         return rules;
     }
+
+    /// <summary>
+    /// Reads robots.txt fresh (bypassing the cache) and reports what an administrator needs to know before verifying a
+    /// source: whether the file exists, whether it blocks the crawler from the source's base URL, and any crawl delay.
+    /// </summary>
+    public async Task<RobotsInspection> InspectAsync(Uri baseUri, CancellationToken cancellationToken)
+    {
+        var (rules, found) = await LoadAsync(baseUri.IdnHost, cancellationToken);
+        return found switch
+        {
+            RobotsFinding.Unreachable => new RobotsInspection(
+                Domain.Entities.RobotsPolicy.Unreachable, "robots.txt could not be read (network error, server error or rate limit). The crawler stays away until it can be read.", null),
+            RobotsFinding.Absent => new RobotsInspection(
+                Domain.Entities.RobotsPolicy.Absent, "No robots.txt was found. Crawling is not restricted by it; the polite-crawling limits still apply.", null),
+            _ when !rules.IsAllowed(baseUri.PathAndQuery) => new RobotsInspection(
+                Domain.Entities.RobotsPolicy.Restricted, "robots.txt disallows this source's base URL for the crawler.", rules.CrawlDelay?.TotalSeconds),
+            _ => new RobotsInspection(
+                Domain.Entities.RobotsPolicy.Allowed, "robots.txt exists and does not block the crawler from this source's base URL.", rules.CrawlDelay?.TotalSeconds),
+        };
+    }
+
+    private enum RobotsFinding { Found, Absent, Unreachable }
+
+    private async Task<(RobotsRules Rules, RobotsFinding Found)> LoadAsync(string host, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await fetcher.FetchAsync(
+                new Uri($"https://{host}/robots.txt"), new FetchOptions(AcceptedContentTypes: TextTypes), cancellationToken);
+            return (RobotsRules.Parse(Encoding.UTF8.GetString(result.Body), options.Value.RobotsToken), RobotsFinding.Found);
+        }
+        catch (FetchException exception) when (exception.StatusCode is >= 400 and < 500 and not 429)
+        {
+            return (RobotsRules.AllowAll, RobotsFinding.Absent); // No robots.txt: everything is allowed.
+        }
+        catch (FetchException)
+        {
+            return (RobotsRules.DisallowAll, RobotsFinding.Unreachable); // Server error or network failure: stay away until it recovers.
+        }
+    }
 }
+
+internal sealed record RobotsInspection(Domain.Entities.RobotsPolicy Policy, string Detail, double? CrawlDelaySeconds);

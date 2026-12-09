@@ -83,7 +83,7 @@ export function AdminSyllabusPage() {
   const [paperForm, setPaperForm] = useState({ code: '', name: '', sortOrder: 1, maxMarks: '' })
   const [editingPaperId, setEditingPaperId] = useState('')
   const [papers, setPapers] = useState<SyllabusPaper[]>([])
-  const [itemKind, setItemKind] = useState<'Topic' | 'Subtopic'>('Topic')
+  const [itemKind, setItemKind] = useState<'Chapter' | 'Topic' | 'Subtopic'>('Topic')
   const [itemForm, setItemForm] = useState<SyllabusItemInput>(emptyItem(''))
   const [editingItemId, setEditingItemId] = useState('')
   const [sourceForm, setSourceForm] = useState<SyllabusSourceInput>(emptySource)
@@ -97,6 +97,10 @@ export function AdminSyllabusPage() {
   const selectedMapping = tree?.subjects.find((subject) => subject.id === selectedMappingId) ?? null
   const topicOptions = useMemo(
     () => tree?.subjects.flatMap((subject) => flattenItems(subject.items).filter((item) => item.kind === 'Topic')) ?? [],
+    [tree],
+  )
+  const chapterOptions = useMemo(
+    () => tree?.subjects.flatMap((subject) => flattenItems(subject.items).filter((item) => item.kind === 'Chapter')) ?? [],
     [tree],
   )
 
@@ -316,11 +320,11 @@ export function AdminSyllabusPage() {
     const item = {
       ...itemForm,
       syllabusSubjectId: selectedMappingId,
-      parentId: itemKind === 'Subtopic' ? selectedParentId || null : null,
+      parentId: itemKind === 'Chapter' ? null : selectedParentId || null,
     }
     await runAction(
       async () => {
-        await syllabusApi.createItem(itemKind === 'Topic' ? 'topics' : 'subtopics', item, accessToken)
+        await syllabusApi.createItem(itemKind === 'Chapter' ? 'chapters' : itemKind === 'Topic' ? 'topics' : 'subtopics', item, accessToken)
         setItemForm(emptyItem(selectedMappingId))
         setSelectedParentId('')
       },
@@ -351,7 +355,7 @@ export function AdminSyllabusPage() {
       async () => {
         await syllabusApi.updateItem(editingItemId, {
           paperId: itemForm.paperId,
-          parentId: itemKind === 'Subtopic' ? selectedParentId || null : null,
+          parentId: itemKind === 'Chapter' ? null : selectedParentId || null,
           title: itemForm.title,
           description: itemForm.description,
           sortOrder: itemForm.sortOrder,
@@ -569,11 +573,11 @@ export function AdminSyllabusPage() {
 
               <div className="space-y-5">
                 <Card>
-                  <CardHeader title="Topics and subtopics" subtitle="Only source-verified items should be marked verified." />
+                  <CardHeader title="Chapters, topics and subtopics" subtitle="Chapter → topic → subtopic, inside a paper. Only source-verified items should be marked verified." />
                   <form onSubmit={editingItemId ? handleSaveItem : handleCreateItem} className="grid gap-3 p-4 sm:grid-cols-2">
                     <Field label="Item type">
-                      <Select disabled={!editable || !!editingItemId} value={itemKind} onChange={(event) => { setItemKind(event.target.value as 'Topic' | 'Subtopic'); setSelectedParentId('') }}>
-                        <option value="Topic">Topic</option><option value="Subtopic">Subtopic</option>
+                      <Select disabled={!editable || !!editingItemId} value={itemKind} onChange={(event) => { setItemKind(event.target.value as 'Chapter' | 'Topic' | 'Subtopic'); setSelectedParentId('') }}>
+                        <option value="Chapter">Chapter</option><option value="Topic">Topic</option><option value="Subtopic">Subtopic</option>
                       </Select>
                     </Field>
                     <Field label="Subject">
@@ -582,6 +586,14 @@ export function AdminSyllabusPage() {
                         {tree?.subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.subjectName}</option>)}
                       </Select>
                     </Field>
+                    {itemKind === 'Topic' && (
+                      <Field label="Parent chapter (optional)">
+                        <Select disabled={!editable} value={selectedParentId} onChange={(event) => setSelectedParentId(event.target.value)}>
+                          <option value="">No chapter (root topic)</option>
+                          {chapterOptions.filter((chapter) => chapter.syllabusSubjectId === selectedMappingId).map((chapter) => <option key={chapter.id} value={chapter.id}>{chapter.title}</option>)}
+                        </Select>
+                      </Field>
+                    )}
                     {itemKind === 'Subtopic' && (
                       <Field label="Parent topic">
                         <Select disabled={!editable} required value={selectedParentId} onChange={(event) => setSelectedParentId(event.target.value)}>
@@ -590,7 +602,7 @@ export function AdminSyllabusPage() {
                         </Select>
                       </Field>
                     )}
-                    <Field label="Paper (optional)">
+                    <Field label="Paper (optional; must match the parent's paper)">
                       <Select disabled={!editable || !selectedMappingId} value={itemForm.paperId ?? ''} onChange={(event) => setItemForm({ ...itemForm, paperId: event.target.value || null })}>
                         <option value="">No paper</option>
                         {papers.map((paper) => <option key={paper.id} value={paper.id}>{paper.name}</option>)}
@@ -620,7 +632,7 @@ export function AdminSyllabusPage() {
                         </div>
                       </div>
                     ))}
-                    {(!tree || tree.subjects.every((subject) => subject.items.length === 0)) && <p className="text-sm text-slate-500">No topic items have been added to this version.</p>}
+                    {(!tree || tree.subjects.every((subject) => subject.items.length === 0)) && <p className="text-sm text-slate-500">No chapters or topics have been added to this version.</p>}
                   </div>
                 </Card>
               </div>

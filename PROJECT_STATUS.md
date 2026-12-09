@@ -12,6 +12,10 @@ Phase 12 - System Audit and Deployment Readiness. Phases 1–11 are implemented 
 
 Phase 1 done: content-source registry (`ContentSources`, `ContentSourceScans`), `sources.manage` permission, admin API and `/admin/content-sources` UI, SSRF-safe URL rules, 18 new tests. Phase 2 done: `SafeHttpFetcher` (DNS/IP checks on every connection, redirect and size limits, per-host rate limit), robots.txt service, RSS/Atom, sitemap and HTML adapters, a background scan worker, `DiscoveredContents` and `DiscoveredContentVersions` tables with SHA-256 change detection and versioning, a read-only discovered-content API and admin page, 27 new tests, and a live scan of a public RSS feed against MariaDB. No daily scheduler yet. See SOURCE_MONITORING_GUIDE.md, CRAWLING_POLICY.md and CONTENT_INGESTION_GUIDE.md. Next: Phase 3 (documents/PDF) and Phase 4 (scheduler).
 
+## AI-assisted learning platform (new track)
+
+Plan and decisions: `IMPLEMENTATION_PLAN.md`. Phase 1 (inspection) and Phase 2 (syllabus hierarchy with a Chapter level, no migration) are done; the roadmap preview page and unused mock files were removed. Phase 3 (source verification gate, 27 disabled seeded sources, daily 12:00 AM Asia/Dhaka scheduler with database lock, catch-up and retries) is implemented; its migration is generated but not applied. Phases 4–10 await approval. The AI and scraping policy is in `BUSINESS_LOGIC.md` and `CRAWLING_POLICY.md`.
+
 ## Completed
 
 - [x] Architecture, database design, API conventions, implementation roadmap, and setup documentation

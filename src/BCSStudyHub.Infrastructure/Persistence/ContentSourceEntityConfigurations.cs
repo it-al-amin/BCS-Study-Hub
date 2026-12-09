@@ -24,6 +24,11 @@ internal sealed class ContentSourceConfiguration : IEntityTypeConfiguration<Cont
         builder.Property(source => source.ExcludePatterns).HasMaxLength(2000);
         builder.Property(source => source.RightsNote).HasMaxLength(1000);
         builder.Property(source => source.Notes).HasMaxLength(2000);
+        builder.Property(source => source.AllowedContentTypes).HasMaxLength(300);
+        builder.Property(source => source.RobotsPolicy).HasConversion<string>().HasMaxLength(16).HasDefaultValue(RobotsPolicy.Unchecked);
+        builder.Property(source => source.VerificationStatus).HasConversion<string>().HasMaxLength(16).HasDefaultValue(ContentSourceVerificationStatus.Unverified);
+        builder.Property(source => source.RobotsCheckedAt).HasColumnType("datetime(6)");
+        builder.Property(source => source.LastVerifiedAt).HasColumnType("datetime(6)");
         builder.Property(source => source.Status).HasConversion<string>().HasMaxLength(16);
         builder.Property(source => source.Health).HasConversion<string>().HasMaxLength(16);
         builder.Property(source => source.LastError).HasMaxLength(1000);
@@ -44,7 +49,9 @@ internal sealed class ContentSourceScanConfiguration : IEntityTypeConfiguration<
         builder.ToTable("ContentSourceScans");
         builder.HasKey(scan => scan.Id);
         builder.Property(scan => scan.Trigger).HasConversion<string>().HasMaxLength(16);
-        builder.Property(scan => scan.Status).HasConversion<string>().HasMaxLength(24);
+        // Status is the concurrency token: claiming a queued scan is "UPDATE ... WHERE Id = @id AND Status = 'Queued'",
+        // so when several instances race for the same scan exactly one wins and the others get a concurrency exception.
+        builder.Property(scan => scan.Status).HasConversion<string>().HasMaxLength(24).IsConcurrencyToken();
         builder.Property(scan => scan.ErrorMessage).HasMaxLength(1000);
         builder.Property(scan => scan.RequestedAt).HasColumnType("datetime(6)");
         builder.Property(scan => scan.StartedAt).HasColumnType("datetime(6)");
@@ -97,5 +104,27 @@ internal sealed class DiscoveredContentVersionConfiguration : IEntityTypeConfigu
         builder.Property(version => version.CapturedAt).HasColumnType("datetime(6)");
         builder.HasOne(version => version.Content).WithMany(content => content.Versions).HasForeignKey(version => version.ContentId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(version => new { version.ContentId, version.Version }).IsUnique();
+    }
+}
+
+internal sealed class ScheduledJobRunConfiguration : IEntityTypeConfiguration<ScheduledJobRun>
+{
+    public void Configure(EntityTypeBuilder<ScheduledJobRun> builder)
+    {
+        builder.ToTable("ScheduledJobRuns");
+        builder.HasKey(run => run.Id);
+        builder.Property(run => run.JobName).HasMaxLength(64).IsRequired();
+        builder.Property(run => run.Status).HasConversion<string>().HasMaxLength(16);
+        builder.Property(run => run.LeaseOwner).HasMaxLength(120).IsRequired();
+        builder.Property(run => run.Summary).HasMaxLength(500);
+        builder.Property(run => run.Error).HasMaxLength(1000);
+        builder.Property(run => run.LeaseExpiresAt).HasColumnType("datetime(6)");
+        builder.Property(run => run.StartedAt).HasColumnType("datetime(6)");
+        builder.Property(run => run.CompletedAt).HasColumnType("datetime(6)");
+        builder.Property(run => run.NextAttemptAt).HasColumnType("datetime(6)");
+
+        // Database-backed lock: one row per job and day. Inserting it claims the slot; a duplicate insert fails.
+        builder.HasIndex(run => new { run.JobName, run.SlotDate }).IsUnique();
+        builder.Property(run => run.Version).IsConcurrencyToken();
     }
 }

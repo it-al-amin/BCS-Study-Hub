@@ -67,4 +67,5 @@ public enum SyllabusItemKindRequest
 {
     Topic,
     Subtopic,
+    Chapter,
 }

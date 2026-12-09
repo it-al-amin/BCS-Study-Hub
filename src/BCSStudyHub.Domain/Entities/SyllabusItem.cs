@@ -1,9 +1,15 @@
 namespace BCSStudyHub.Domain.Entities;
 
+/// <summary>
+/// Hierarchy inside a paper: Chapter (root) -> Topic -> Subtopic. A Topic may also be a root item (legacy shape, still valid).
+/// Stored as a string, so values may be appended without a schema change. Chapters are containers only: they carry no
+/// learner progress and cannot be linked to questions.
+/// </summary>
 public enum SyllabusItemKind
 {
     Topic,
     Subtopic,
+    Chapter,
 }
 
 public enum SyllabusVerificationStatus

@@ -19,6 +19,16 @@ public sealed class ContentSourceTests : IDisposable
     public ContentSourceTests() =>
         service = new ContentSourceService(dbContext, new HttpContextAccessor(), TimeProvider.System);
 
+    /// <summary>Enabling now needs a verification; these tests are about other behaviour, so they verify the source directly.</summary>
+    private async Task VerifyAsync(Guid id)
+    {
+        var row = await dbContext.ContentSources.SingleAsync(source => source.Id == id);
+        row.VerificationStatus = ContentSourceVerificationStatus.Verified;
+        row.LastVerifiedAt = DateTimeOffset.UtcNow;
+        row.RobotsPolicy = RobotsPolicy.Absent;
+        await dbContext.SaveChangesAsync();
+    }
+
     private static ContentSourceInput Valid(string url = "https://bpsc.gov.bd") =>
         new() { Name = "BPSC", BaseUrl = url, Category = "Official" };
 
@@ -66,6 +76,7 @@ public sealed class ContentSourceTests : IDisposable
     public async Task ArchivedSourcesCannotBeEnabledOrScannedAndOnlyArchivedCanBeDeleted()
     {
         var source = await service.CreateAsync(Valid(), actor, default);
+        await VerifyAsync(source.Id);
         await service.SetEnabledAsync(source.Id, true, actor, default);
         await Assert.ThrowsAsync<AdminException>(() => service.DeleteAsync(source.Id, actor, default));
 
@@ -99,6 +110,7 @@ public sealed class ContentSourceTests : IDisposable
     {
         var one = await service.CreateAsync(Valid(), actor, default);
         await service.CreateAsync(Valid("https://www.bangladesh.gov.bd"), actor, default);
+        await VerifyAsync(one.Id);
         await service.SetEnabledAsync(one.Id, true, actor, default);
         var summary = await service.GetSummaryAsync(default);
         Assert.Equal(2, summary.Total);

@@ -19,6 +19,56 @@ namespace BCSStudyHub.Infrastructure.Migrations
                 .HasAnnotation("ProductVersion", "10.0.12")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
+            modelBuilder.Entity("BCSStudyHub.Domain.Entities.AiUsageRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<int>("InputTokens")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("varchar(80)");
+
+                    b.Property<int>("OutputTokens")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<Guid?>("RequestedById")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid?>("SubjectId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<bool>("Succeeded")
+                        .HasColumnType("tinyint(1)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.ToTable("AiUsageRecords", (string)null);
+                });
+
             modelBuilder.Entity("BCSStudyHub.Domain.Entities.AuditLog", b =>
                 {
                     b.Property<long>("Id")
@@ -60,6 +110,10 @@ namespace BCSStudyHub.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("char(36)");
+
+                    b.Property<string>("AllowedContentTypes")
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)");
 
                     b.Property<string>("BaseUrl")
                         .IsRequired()
@@ -120,6 +174,9 @@ namespace BCSStudyHub.Infrastructure.Migrations
                     b.Property<DateTimeOffset?>("LastSuccessAt")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<DateTimeOffset?>("LastVerifiedAt")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<string>("LocalizedName")
                         .HasMaxLength(200)
                         .HasColumnType("varchar(200)");
@@ -151,6 +208,16 @@ namespace BCSStudyHub.Infrastructure.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("varchar(1000)");
 
+                    b.Property<DateTimeOffset?>("RobotsCheckedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("RobotsPolicy")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)")
+                        .HasDefaultValue("Unchecked");
+
                     b.Property<int>("ScanIntervalMinutes")
                         .HasColumnType("int");
 
@@ -170,6 +237,16 @@ namespace BCSStudyHub.Infrastructure.Migrations
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("datetime(6)");
+
+                    b.Property<string>("VerificationStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)")
+                        .HasDefaultValue("Unverified");
+
+                    b.Property<Guid?>("VerifiedById")
+                        .HasColumnType("char(36)");
 
                     b.HasKey("Id");
 
@@ -215,6 +292,7 @@ namespace BCSStudyHub.Infrastructure.Migrations
                         .HasColumnType("datetime(6)");
 
                     b.Property<string>("Status")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasMaxLength(24)
                         .HasColumnType("varchar(24)");
@@ -237,6 +315,69 @@ namespace BCSStudyHub.Infrastructure.Migrations
                     b.HasIndex("Status", "RequestedAt");
 
                     b.ToTable("ContentSourceScans", (string)null);
+                });
+
+            modelBuilder.Entity("BCSStudyHub.Domain.Entities.ContentTopicSuggestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<int>("Confidence")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ContentId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<int>("ContentVersion")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("varchar(80)");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("Rationale")
+                        .IsRequired()
+                        .HasMaxLength(600)
+                        .HasColumnType("varchar(600)");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid?>("ReviewedById")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<Guid>("SyllabusItemId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid?>("UsageId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SyllabusItemId");
+
+                    b.HasIndex("ContentId", "SyllabusItemId")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "CreatedAt");
+
+                    b.ToTable("ContentTopicSuggestions", (string)null);
                 });
 
             modelBuilder.Entity("BCSStudyHub.Domain.Entities.CurrentAffairsBookmark", b =>
@@ -2102,6 +2243,74 @@ namespace BCSStudyHub.Infrastructure.Migrations
                     b.ToTable("RolePermissions", (string)null);
                 });
 
+            modelBuilder.Entity("BCSStudyHub.Domain.Entities.ScheduledJobRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<int>("Attempt")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<bool>("IsCatchUp")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("JobName")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<DateTimeOffset?>("LeaseExpiresAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("LeaseOwner")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<DateTimeOffset?>("NextAttemptAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("ProcessedCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SkippedCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SlotDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<string>("Summary")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobName", "SlotDate")
+                        .IsUnique();
+
+                    b.ToTable("ScheduledJobRuns", (string)null);
+                });
+
             modelBuilder.Entity("BCSStudyHub.Domain.Entities.SiteSettings", b =>
                 {
                     b.Property<int>("Id")
@@ -2210,6 +2419,113 @@ namespace BCSStudyHub.Infrastructure.Migrations
                     b.HasIndex("UserId", "Period", "PeriodStart");
 
                     b.ToTable("StudyGoals", (string)null);
+                });
+
+            modelBuilder.Entity("BCSStudyHub.Domain.Entities.StudyMaterial", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(20000)
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("LastEditedById")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Model")
+                        .HasMaxLength(80)
+                        .HasColumnType("varchar(80)");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<string>("Provider")
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("ReviewNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid?>("ReviewedById")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<DateTimeOffset?>("SubmittedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("SyllabusItemId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid?>("UsageId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SyllabusItemId", "Status");
+
+                    b.ToTable("StudyMaterials", (string)null);
+                });
+
+            modelBuilder.Entity("BCSStudyHub.Domain.Entities.StudyMaterialSource", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Citation")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<Guid?>("DiscoveredContentId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("MaterialId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DiscoveredContentId");
+
+                    b.HasIndex("MaterialId");
+
+                    b.ToTable("StudyMaterialSources", (string)null);
                 });
 
             modelBuilder.Entity("BCSStudyHub.Domain.Entities.StudySchedule", b =>
@@ -3717,6 +4033,25 @@ namespace BCSStudyHub.Infrastructure.Migrations
                     b.Navigation("Source");
                 });
 
+            modelBuilder.Entity("BCSStudyHub.Domain.Entities.ContentTopicSuggestion", b =>
+                {
+                    b.HasOne("BCSStudyHub.Domain.Entities.DiscoveredContent", "Content")
+                        .WithMany()
+                        .HasForeignKey("ContentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("BCSStudyHub.Domain.Entities.SyllabusItem", "SyllabusItem")
+                        .WithMany()
+                        .HasForeignKey("SyllabusItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Content");
+
+                    b.Navigation("SyllabusItem");
+                });
+
             modelBuilder.Entity("BCSStudyHub.Domain.Entities.CurrentAffairsBookmark", b =>
                 {
                     b.HasOne("BCSStudyHub.Domain.Entities.CurrentAffairsEntry", "Entry")
@@ -4423,6 +4758,35 @@ namespace BCSStudyHub.Infrastructure.Migrations
                     b.Navigation("Subject");
                 });
 
+            modelBuilder.Entity("BCSStudyHub.Domain.Entities.StudyMaterial", b =>
+                {
+                    b.HasOne("BCSStudyHub.Domain.Entities.SyllabusItem", "SyllabusItem")
+                        .WithMany()
+                        .HasForeignKey("SyllabusItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("SyllabusItem");
+                });
+
+            modelBuilder.Entity("BCSStudyHub.Domain.Entities.StudyMaterialSource", b =>
+                {
+                    b.HasOne("BCSStudyHub.Domain.Entities.DiscoveredContent", "DiscoveredContent")
+                        .WithMany()
+                        .HasForeignKey("DiscoveredContentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("BCSStudyHub.Domain.Entities.StudyMaterial", "Material")
+                        .WithMany("Sources")
+                        .HasForeignKey("MaterialId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DiscoveredContent");
+
+                    b.Navigation("Material");
+                });
+
             modelBuilder.Entity("BCSStudyHub.Domain.Entities.StudySchedule", b =>
                 {
                     b.HasOne("BCSStudyHub.Domain.Entities.Subject", "Subject")
@@ -5034,6 +5398,11 @@ namespace BCSStudyHub.Infrastructure.Migrations
             modelBuilder.Entity("BCSStudyHub.Domain.Entities.Permission", b =>
                 {
                     b.Navigation("RolePermissions");
+                });
+
+            modelBuilder.Entity("BCSStudyHub.Domain.Entities.StudyMaterial", b =>
+                {
+                    b.Navigation("Sources");
                 });
 
             modelBuilder.Entity("BCSStudyHub.Domain.Entities.Subject", b =>

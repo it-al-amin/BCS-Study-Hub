@@ -9,7 +9,8 @@ using Microsoft.Extensions.Options;
 namespace BCSStudyHub.Infrastructure.Crawling;
 
 /// <summary>
-/// Picks up queued scans one at a time. The worker assumes a single API instance. The 12:00 AM scheduler (Phase 4) will enqueue scans that this worker then executes.
+/// Picks up queued scans one at a time and runs them. Several API instances may run this worker: a scan is claimed with a
+/// compare-and-set on its status, so exactly one instance runs each scan. The daily scheduler only enqueues scans.
 /// </summary>
 internal sealed class ContentScanWorker(
     IServiceScopeFactory scopeFactory,
@@ -95,11 +96,19 @@ internal sealed class ContentScanWorker(
             return false;
         }
 
-        // Claim it. This assumes one API instance runs the worker (documented); running several needs a row-level lock.
+        // Claim it. Status is a concurrency token, so if another instance claimed the scan first this save fails and we move on.
         var scanId = scan.Id;
         scan.Status = ContentScanStatus.Running;
         scan.StartedAt = timeProvider.GetUtcNow();
-        await dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            logger.LogDebug("Scan {ScanId} was claimed by another instance.", scanId);
+            return true; // Something was queued, so look for the next one straight away.
+        }
 
         var processor = scope.ServiceProvider.GetRequiredService<ContentScanProcessor>();
         await processor.ProcessAsync(scanId, cancellationToken);

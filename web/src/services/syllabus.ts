@@ -41,7 +41,7 @@ export interface SyllabusItem {
   subjectId: string
   paperId: string | null
   parentId: string | null
-  kind: 'Topic' | 'Subtopic'
+  kind: 'Chapter' | 'Topic' | 'Subtopic'
   title: string
   description: string | null
   sortOrder: number
@@ -88,7 +88,7 @@ export interface SyllabusSearchHit {
   versionLabel: string
   subjectId: string
   subjectName: string
-  kind: 'Topic' | 'Subtopic'
+  kind: 'Chapter' | 'Topic' | 'Subtopic'
   title: string
   description: string | null
   verificationStatus: 'Unverified' | 'Verified' | 'NeedsReview'
@@ -299,7 +299,7 @@ class SyllabusApi extends ApiClient {
     )
   }
 
-  createItem(kind: 'topics' | 'subtopics', input: SyllabusItemInput, token: string) {
+  createItem(kind: 'chapters' | 'topics' | 'subtopics', input: SyllabusItemInput, token: string) {
     return this.post<SyllabusItem>(`/admin/syllabus/${kind}`, input, token)
   }
 

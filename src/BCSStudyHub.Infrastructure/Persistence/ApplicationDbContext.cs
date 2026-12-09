@@ -90,8 +90,16 @@ public sealed class ApplicationDbContext(
     public DbSet<OfficialSource> OfficialSources => Set<OfficialSource>();
     public DbSet<ContentSource> ContentSources => Set<ContentSource>();
     public DbSet<ContentSourceScan> ContentSourceScans => Set<ContentSourceScan>();
+    public DbSet<ScheduledJobRun> ScheduledJobRuns => Set<ScheduledJobRun>();
     public DbSet<DiscoveredContent> DiscoveredContents => Set<DiscoveredContent>();
     public DbSet<DiscoveredContentVersion> DiscoveredContentVersions => Set<DiscoveredContentVersion>();
+    public DbSet<ContentTopicSuggestion> ContentTopicSuggestions => Set<ContentTopicSuggestion>();
+    public DbSet<AiUsageRecord> AiUsageRecords => Set<AiUsageRecord>();
+    public DbSet<BookAnalysis> BookAnalyses => Set<BookAnalysis>();
+    public DbSet<BookChapterDraft> BookChapterDrafts => Set<BookChapterDraft>();
+    public DbSet<BookChapterDraftTopic> BookChapterDraftTopics => Set<BookChapterDraftTopic>();
+    public DbSet<StudyMaterial> StudyMaterials => Set<StudyMaterial>();
+    public DbSet<StudyMaterialSource> StudyMaterialSources => Set<StudyMaterialSource>();
     public DbSet<OfficialSourceTag> OfficialSourceTags => Set<OfficialSourceTag>();
     public DbSet<StudyGoal> StudyGoals => Set<StudyGoal>();
     public DbSet<StudySchedule> StudySchedules => Set<StudySchedule>();
@@ -190,8 +198,16 @@ public sealed class ApplicationDbContext(
 
         builder.ApplyConfiguration(new ContentSourceConfiguration());
         builder.ApplyConfiguration(new ContentSourceScanConfiguration());
+        builder.ApplyConfiguration(new ScheduledJobRunConfiguration());
         builder.ApplyConfiguration(new DiscoveredContentConfiguration());
         builder.ApplyConfiguration(new DiscoveredContentVersionConfiguration());
+        builder.ApplyConfiguration(new ContentTopicSuggestionConfiguration());
+        builder.ApplyConfiguration(new AiUsageRecordConfiguration());
+        builder.ApplyConfiguration(new BookAnalysisConfiguration());
+        builder.ApplyConfiguration(new BookChapterDraftConfiguration());
+        builder.ApplyConfiguration(new BookChapterDraftTopicConfiguration());
+        builder.ApplyConfiguration(new StudyMaterialConfiguration());
+        builder.ApplyConfiguration(new StudyMaterialSourceConfiguration());
         builder.ApplyConfiguration(new ExamStageConfiguration());
         builder.ApplyConfiguration(new SyllabusVersionConfiguration());
         builder.ApplyConfiguration(new SubjectConfiguration());

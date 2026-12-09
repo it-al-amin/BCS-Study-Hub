@@ -61,6 +61,37 @@ public enum ContentScanTrigger
     Retry,
 }
 
+/// <summary>
+/// A person's review of a source's robots.txt, terms of use, API policy and licence. A source can only be enabled,
+/// and only scanned by the daily job, while it is <see cref="Verified"/> (and the review is not stale).
+/// </summary>
+public enum ContentSourceVerificationStatus
+{
+    Unverified,
+    Verified,
+
+    /// <summary>The site restricts automated access or reuse; it stays disabled.</summary>
+    Restricted,
+}
+
+/// <summary>What the last robots.txt check found for the source's host.</summary>
+public enum RobotsPolicy
+{
+    Unchecked,
+
+    /// <summary>robots.txt exists and does not block the crawler from the source's base URL.</summary>
+    Allowed,
+
+    /// <summary>No robots.txt (a 4xx answer). This is not a licence to crawl; the polite-crawling limits still apply.</summary>
+    Absent,
+
+    /// <summary>robots.txt blocks the crawler from the source's base URL.</summary>
+    Restricted,
+
+    /// <summary>robots.txt could not be read (network failure, 5xx or 429), so the crawler must stay away.</summary>
+    Unreachable,
+}
+
 public sealed class ContentSource
 {
     public Guid Id { get; set; }
@@ -94,6 +125,18 @@ public sealed class ContentSource
     public bool RequiresVerification { get; set; } = true;
     public string? RightsNote { get; set; }
     public string? Notes { get; set; }
+
+    /// <summary>
+    /// Comma-separated MIME types the scanner may accept from this source (for example "application/xml,text/xml").
+    /// Empty means the scanner's defaults for the extraction method. It can only narrow, never widen, those defaults.
+    /// </summary>
+    public string? AllowedContentTypes { get; set; }
+
+    public RobotsPolicy RobotsPolicy { get; set; } = RobotsPolicy.Unchecked;
+    public DateTimeOffset? RobotsCheckedAt { get; set; }
+    public ContentSourceVerificationStatus VerificationStatus { get; set; } = ContentSourceVerificationStatus.Unverified;
+    public DateTimeOffset? LastVerifiedAt { get; set; }
+    public Guid? VerifiedById { get; set; }
     public bool IsEnabled { get; set; }
     public ContentSourceStatus Status { get; set; } = ContentSourceStatus.Active;
     public ContentSourceHealth Health { get; set; } = ContentSourceHealth.NeverScanned;

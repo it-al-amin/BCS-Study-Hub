@@ -1,6 +1,5 @@
 export const primaryNavigation = [
   { label: 'Dashboard', href: '/', icon: 'LayoutDashboard' },
-  { label: 'Preparation Roadmap', href: '/roadmap', icon: 'Map' },
   { label: 'Syllabus', href: '/syllabus', icon: 'Network' },
   { label: 'Subjects', href: '/subjects', icon: 'BookOpen' },
   { label: 'Preliminary', href: '/preliminary', icon: 'CircleCheck' },

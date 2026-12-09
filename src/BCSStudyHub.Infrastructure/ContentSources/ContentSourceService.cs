@@ -97,7 +97,21 @@ internal sealed class ContentSourceService(
         AdminAudit.Validate(input);
         var source = await FindAsync(id, cancellationToken);
         await EnsureUniqueBaseUrlAsync(input, id, cancellationToken);
+        var resetsVerification = source.VerificationStatus == ContentSourceVerificationStatus.Verified
+                                 && SourceVerificationRules.EditInvalidatesVerification(source, input);
         Apply(source, input, timeProvider.GetUtcNow());
+        if (resetsVerification)
+        {
+            // The reviewer approved a different source configuration, so the approval no longer applies.
+            source.VerificationStatus = ContentSourceVerificationStatus.Unverified;
+            source.LastVerifiedAt = null;
+            source.VerifiedById = null;
+            source.RobotsPolicy = RobotsPolicy.Unchecked;
+            source.RobotsCheckedAt = null;
+            source.IsEnabled = false;
+            AdminAudit.Add(dbContext, accessor, actorId, "contentsource.verification.reset", nameof(ContentSource), id.ToString());
+        }
+
         AdminAudit.Add(dbContext, accessor, actorId, "contentsource.update", nameof(ContentSource), id.ToString());
         await dbContext.SaveChangesAsync(cancellationToken);
         return ToDto(source);
@@ -109,6 +123,12 @@ internal sealed class ContentSourceService(
         if (enabled && source.Status == ContentSourceStatus.Archived)
         {
             throw new AdminException(StatusCodes.Status409Conflict, "Source archived", "Restore the source before enabling it.");
+        }
+
+        // A source is switched on only after a person has verified it. Switching off is always allowed.
+        if (enabled && SourceVerificationRules.EnableBlockedReason(source, timeProvider.GetUtcNow()) is { } reason)
+        {
+            throw new AdminException(StatusCodes.Status409Conflict, "Source not verified", reason);
         }
 
         source.IsEnabled = enabled;
@@ -280,18 +300,24 @@ internal sealed class ContentSourceService(
         source.RequiresVerification = input.RequiresVerification;
         source.RightsNote = Normalize(input.RightsNote);
         source.Notes = Normalize(input.Notes);
+        source.AllowedContentTypes = SourceContentTypes.Normalize(input.AllowedContentTypes);
         source.UpdatedAt = now;
     }
 
     private static string? Normalize(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    private static ContentSourceDto ToDto(ContentSource source) => new(
+    private ContentSourceDto ToDto(ContentSource source) => ToDto(source, timeProvider.GetUtcNow());
+
+    internal static ContentSourceDto ToDto(ContentSource source, DateTimeOffset now) => new(
         source.Id, source.Name, source.LocalizedName, source.SourceType.ToString(), source.ExtractionMethod.ToString(),
         source.BaseUrl, source.FeedUrl, source.SitemapUrl, source.Category, source.Language, source.Priority,
         source.Reliability, source.ScanIntervalMinutes, source.RetentionPolicy.ToString(), source.IncludePatterns,
         source.ExcludePatterns, source.RequiresVerification, source.RightsNote, source.Notes, source.IsEnabled,
         source.Status.ToString(), source.Health.ToString(), source.LastScanAt, source.LastSuccessAt, source.LastError,
-        source.ConsecutiveFailures, source.CreatedAt, source.UpdatedAt);
+        source.ConsecutiveFailures, source.CreatedAt, source.UpdatedAt,
+        source.AllowedContentTypes, source.RobotsPolicy.ToString(), source.RobotsCheckedAt, source.VerificationStatus.ToString(),
+        source.LastVerifiedAt, source.VerifiedById, SourceVerificationRules.ExpiresAt(source),
+        SourceVerificationRules.EnableBlockedReason(source, now) is null, SourceVerificationRules.EnableBlockedReason(source, now));
 
     private static ContentSourceScanDto ToDto(ContentSourceScan scan, string sourceName) => new(
         scan.Id, scan.SourceId, sourceName, scan.Trigger.ToString(), scan.Status.ToString(), scan.RequestedAt,
