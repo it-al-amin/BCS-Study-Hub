@@ -19,9 +19,14 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
-var jwtSettings = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>()
-    ?? throw new InvalidOperationException("JWT configuration is required.");
+// JWT Configuration
+var jwtSettings = builder.Configuration
+    .GetSection(JwtSettings.SectionName)
+    .Get<JwtSettings>()
+    ?? throw new InvalidOperationException("JWT configuration section is missing.");
+
 jwtSettings.Validate();
+builder.Services.AddSingleton(jwtSettings);
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
